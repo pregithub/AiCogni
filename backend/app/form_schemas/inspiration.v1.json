@@ -16,7 +16,7 @@
   },
   "x-ui": {
     "groups": [
-      {"id":"basic","title":"一、项目基本信息","badge":"公共字段 · 三卡复用","columns":2},
+      {"id":"basic","title":"一、项目基本信息","badge":"公共字段 · 四卡复用","columns":2},
       {"id":"source","title":"二、我的创造灵感来源","badge":"可多选","columns":1},
       {"id":"problem","title":"三、发现问题（为什么创造？）","columns":1}
     ]

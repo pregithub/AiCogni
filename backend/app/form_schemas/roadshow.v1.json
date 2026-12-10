@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "roadshow.v1",
+  "title": "AI 路演卡（Demo Day）",
+  "type": "object",
+  "required": ["project_name", "creator_name", "one_liner", "problem_found", "step_first", "core_feature", "improvement"],
+  "properties": {
+    "project_name": {"type": "string", "minLength": 1, "title": "作品名称", "x-ui": {"widget": "text", "placeholder": "路演中要说的作品名", "group": "basic"}},
+    "creator_name": {"type": "string", "minLength": 1, "title": "创作者", "x-ui": {"widget": "text", "placeholder": "你的名字", "group": "basic"}},
+    "project_date": {"type": "string", "title": "完成时间", "x-ui": {"widget": "date", "group": "basic"}},
+    "project_type": {"type": "string", "title": "作品类型", "enum": ["AI游戏", "AI智能体 Agent", "AI网站", "AI工具", "AI应用", "其他"], "x-ui": {"widget": "select", "group": "basic"}},
+
+    "self_intro": {"type": "string", "title": "开场自我介绍", "x-ui": {"widget": "text", "placeholder": "大家好，我是……", "group": "intro"}},
+    "one_liner": {"type": "string", "minLength": 1, "title": "一句话介绍我的作品", "x-ui": {"widget": "textarea", "placeholder": "它是一个……，帮助……解决……", "group": "intro"}},
+
+    "problem_found": {"type": "string", "minLength": 1, "title": "我发现了一个问题 / 一个想法", "x-ui": {"widget": "textarea", "group": "why"}},
+    "problem_scene": {"type": "string", "title": "这个问题通常发生在", "x-ui": {"widget": "text", "placeholder": "什么场景、什么时候", "group": "why"}},
+    "help_target": {"type": "string", "title": "我希望通过这个作品帮助", "x-ui": {"widget": "textarea", "group": "why"}},
+
+    "step_first": {"type": "string", "minLength": 1, "title": "用户第一步", "x-ui": {"widget": "text", "placeholder": "打开作品后先做什么", "group": "howto"}},
+    "step_then": {"type": "string", "title": "然后", "x-ui": {"widget": "text", "placeholder": "接下来做什么", "group": "howto"}},
+    "final_result": {"type": "string", "title": "最后可以得到", "x-ui": {"widget": "text", "placeholder": "用户最终得到什么结果", "group": "howto"}},
+
+    "core_feature": {"type": "string", "minLength": 1, "title": "作品最核心的功能是", "x-ui": {"widget": "textarea", "placeholder": "只讲最重要的一个功能", "group": "core"}},
+    "core_value": {"type": "string", "title": "它可以帮助用户", "x-ui": {"widget": "textarea", "group": "core"}},
+    "feature_status": {"type": "string", "title": "这个功能目前", "enum": ["已经可以正常使用", "基本可以使用，还有小问题", "还在继续完善"], "x-ui": {"widget": "radio", "group": "core"}},
+
+    "ai_tools": {
+      "type": "array",
+      "title": "我在创造过程中使用了",
+      "items": {"type": "string", "enum": ["文心一言", "DeepSeek", "豆包", "通义千问", "Kimi", "ChatGPT", "Claude", "其他"]},
+      "uniqueItems": true,
+      "x-ui": {"widget": "checkboxes", "group": "ai"}
+    },
+    "ai_help": {
+      "type": "array",
+      "title": "AI 主要帮助我",
+      "items": {"type": "string", "enum": ["找灵感", "梳理需求", "写代码", "生成图片", "写文案", "查找问题", "修改 Bug", "其他"]},
+      "uniqueItems": true,
+      "x-ui": {"widget": "checkboxes", "group": "ai"}
+    },
+    "ai_other": {"type": "string", "title": "其他 AI / 其他帮助", "x-ui": {"widget": "text", "group": "ai"}},
+    "ai_decision": {"type": "string", "title": "我自己做出的一个重要决定是", "x-ui": {"widget": "textarea", "group": "ai"}},
+
+    "big_problem": {"type": "string", "title": "创造过程中，我遇到最大的困难是", "x-ui": {"widget": "textarea", "group": "challenge"}},
+    "solution": {"type": "string", "title": "我是这样解决的", "x-ui": {"widget": "textarea", "group": "challenge"}},
+
+    "improvement": {"type": "string", "minLength": 1, "title": "如果再给我一天，我最想继续改进的是", "x-ui": {"widget": "textarea", "group": "next"}},
+    "improvement_reason": {"type": "string", "title": "因为", "x-ui": {"widget": "textarea", "group": "next"}},
+
+    "rehearsal_check": {
+      "type": "array",
+      "title": "路演前 30 秒检查",
+      "items": {"type": "string", "enum": ["作品已经提前打开", "核心功能可以正常运行", "演示数据已经准备好", "知道第一句话讲什么", "知道演示哪个功能", "不讲所有功能，只讲最重要的一个", "出现 Bug 也继续往下讲", "控制在 2–3 分钟内"]},
+      "uniqueItems": true,
+      "x-ui": {"widget": "checkboxes", "group": "check"}
+    },
+    "five_lines": {"type": "string", "title": "路演只记住 5 句话", "x-ui": {"widget": "textarea", "hint": "1. 我发现了什么问题？2. 我做了什么作品？3. 它怎么使用？4. 我用 AI 怎么完成它？5. 如果继续做，我下一步会改什么？", "group": "check"}}
+  },
+  "x-ui": {
+    "groups": [
+      {"id": "basic", "title": "一、路演基本信息", "badge": "公共字段", "columns": 2},
+      {"id": "intro", "title": "① 我做了什么？", "columns": 1},
+      {"id": "why", "title": "② 为什么想做这个作品？", "columns": 1},
+      {"id": "howto", "title": "③ 我的作品怎么用？", "columns": 1},
+      {"id": "core", "title": "④ 我最重要的功能", "badge": "只讲一个", "columns": 1},
+      {"id": "ai", "title": "⑤ 我用了哪些 AI？", "badge": "可多选", "columns": 1},
+      {"id": "challenge", "title": "⑥ 我遇到的最大问题", "columns": 1},
+      {"id": "next", "title": "⑦ 如果再给我一天", "columns": 1},
+      {"id": "check", "title": "路演前 30 秒检查", "badge": "Checklist", "columns": 1}
+    ]
+  }
+}

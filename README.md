@@ -1,6 +1,6 @@
 # AiCogni
 
-AI 作品提交表单 MVP：灵感卡 / 设计卡 / 测试卡三阶段提交，提交后触发 LLM 润色并支持差异对比采纳。
+AI 作品提交表单 MVP：灵感卡 / 设计卡 / 测试卡 / 路演卡四阶段提交，提交后触发 LLM 润色并支持差异对比采纳。
 
 ## 结构
 - `frontend/`：React + Vite + TanStack Query + React Hook Form（按 JSON Schema 渲染）

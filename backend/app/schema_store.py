@@ -6,7 +6,7 @@ from jsonschema import Draft202012Validator
 BASE_DIR = os.path.dirname(__file__)
 SCHEMA_DIR = os.path.join(BASE_DIR, "form_schemas")
 
-STAGES = ("inspiration", "design", "test")
+STAGES = ("inspiration", "design", "test", "roadshow")
 STAGE_VERSION = "v1"
 
 _cache: dict[str, dict] = {}

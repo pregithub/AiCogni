@@ -21,6 +21,7 @@ def _base_system_prompt(stage: str) -> str:
         "inspiration": "这是AI灵感卡，重点润色：问题定义、价值说明、表述清晰度。",
         "design": "这是AI设计卡，重点润色：一句话定义、用户场景、功能描述、AI能力与流程一致性。",
         "test": "这是AI测试卡，重点润色：问题记录、复现描述、结论表述的客观性。",
+        "roadshow": "这是AI路演卡，重点润色：口语化表达、路演节奏、核心功能聚焦，让 2–3 分钟讲清楚作品。",
     }[stage]
     return common + stage_hint
 
@@ -147,6 +148,65 @@ def build_baidu_prompt(stage: str, p: dict[str, Any]) -> str:
 5. 不要编造未提供的事实；信息缺失处用“待补充”标注并给出合理默认方案。
 {("补充要求：" + p.get("ai_prompt")) if p.get("ai_prompt") else ""}"""
 
+
+    if stage == "roadshow":
+        return f"""# 角色
+你是一位资深路演教练与 Demo Day 评委，擅长帮助创作者在 2–3 分钟内把作品讲清楚、讲动人。
+
+# 任务
+基于以下《AI路演卡》信息，输出一份可直接照读的 2–3 分钟路演稿，并附临场问答准备。
+
+# 路演卡信息
+- 作品名称：{name}
+- 创作者：{creator}
+- 作品类型：{ptype}
+- 开场：{p.get('self_intro') or '未填写'}
+- 一句话介绍：{p.get('one_liner') or '未填写'}
+
+## 为什么做这个作品
+- 发现的问题 / 想法：{p.get('problem_found') or '未填写'}
+- 通常发生在：{p.get('problem_scene') or '未填写'}
+- 希望帮助：{p.get('help_target') or '未填写'}
+
+## 作品怎么用
+- 第一步：{p.get('step_first') or '未填写'}
+- 然后：{p.get('step_then') or '未填写'}
+- 最后可以得到：{p.get('final_result') or '未填写'}
+
+## 最重要的功能
+- 核心功能：{p.get('core_feature') or '未填写'}
+- 帮助用户：{p.get('core_value') or '未填写'}
+- 当前状态：{p.get('feature_status') or '未填写'}
+
+## AI 使用
+- 使用的 AI：{_join(p.get('ai_tools')) or '未填写'}
+- AI 主要帮助：{_join(p.get('ai_help')) or '未填写'}
+- 其他：{p.get('ai_other') or '未填写'}
+- 我自己的重要决定：{p.get('ai_decision') or '未填写'}
+
+## 最大困难
+- 困难：{p.get('big_problem') or '未填写'}
+- 解决：{p.get('solution') or '未填写'}
+
+## 如果再给我一天
+- 最想改进：{p.get('improvement') or '未填写'}
+- 因为：{p.get('improvement_reason') or '未填写'}
+
+## 路演前检查（供参考，不必念出）
+- 已完成检查：{_join(p.get('rehearsal_check')) or '未填写'}
+- 5 句话速记：{p.get('five_lines') or '未填写'}
+
+# 输出要求
+1. 开场（约 10 秒）：打招呼 + 名字 + 作品名 + 一句话介绍
+2. 问题与用户（约 20 秒）：谁在什么场景遇到什么问题
+3. 现场演示（约 60–90 秒）：只讲最核心的一个功能，给出“第一步→然后→最后得到”的演示脚本
+4. AI 如何帮助我（约 20 秒）：用了哪些 AI、帮了什么、我自己做了什么决定
+5. 困难与解决（约 15 秒）
+6. 下一步改进（约 10 秒）
+7. 结束语（约 5 秒）：以上就是我的作品《{name}》，谢谢大家
+8. 附：可能被问到的 3 个问题及简短回答
+要求：口语化、短句、有节奏；控制在 2–3 分钟；不编造事实，信息缺失处标注“待补充”。"""
+
     # test
     result_map = {"green":"🟢 可以展示","yellow":"🟡 修完再展示","red":"🔴 暂停展示"}
     return f"""# 角色
@@ -215,6 +275,18 @@ def _mock_polish(stage: str, payload: dict[str, Any]) -> dict[str, Any]:
     if stage == "test":
         if out.get("core_issues"):
             out["core_issues"] = tidy(out["core_issues"])
+    if stage == "roadshow":
+        if out.get("one_liner") and not out["one_liner"].endswith("。"):
+            out["one_liner"] = out["one_liner"] + "。"
+        if not out.get("five_lines"):
+            lines = [
+                f"1. 我发现了：{out.get('problem_found') or '待补充'}",
+                f"2. 我做了：{out.get('project_name') or '待补充'}",
+                f"3. 使用方式：{out.get('step_first') or '待补充'}",
+                f"4. AI 帮助：{_join(out.get('ai_help')) or '待补充'}",
+                f"5. 下一步：{out.get('improvement') or '待补充'}",
+            ]
+            out["five_lines"] = " / ".join(lines)
     out["_polish_note"] = "mock-polish: LLM_API_KEY 未配置，已做本地规则润色；配置后可启用大模型润色。"
     return out
 

@@ -102,6 +102,65 @@ ${spec.join("\n")}
 ${p.ai_prompt ? "补充要求：" + p.ai_prompt : ""}`
   }
 
+  if (stage === "roadshow") {
+    return `# 角色
+你是一位资深路演教练与 Demo Day 评委，擅长帮助创作者在 2–3 分钟内把作品讲清楚、讲动人。
+
+# 任务
+基于以下《AI路演卡》信息，输出一份可直接照读的 2–3 分钟路演稿，并附临场问答准备。
+
+# 路演卡信息
+- 作品名称：${name}
+- 创作者：${creator}
+- 作品类型：${ptype}
+- 开场：${p.self_intro || "未填写"}
+- 一句话介绍：${p.one_liner || "未填写"}
+
+## 为什么做这个作品
+- 发现的问题 / 想法：${p.problem_found || "未填写"}
+- 通常发生在：${p.problem_scene || "未填写"}
+- 希望帮助：${p.help_target || "未填写"}
+
+## 作品怎么用
+- 第一步：${p.step_first || "未填写"}
+- 然后：${p.step_then || "未填写"}
+- 最后可以得到：${p.final_result || "未填写"}
+
+## 最重要的功能
+- 核心功能：${p.core_feature || "未填写"}
+- 帮助用户：${p.core_value || "未填写"}
+- 当前状态：${p.feature_status || "未填写"}
+
+## AI 使用
+- 使用的 AI：${join(p.ai_tools) || "未填写"}
+- AI 主要帮助：${join(p.ai_help) || "未填写"}
+- 其他：${p.ai_other || "未填写"}
+- 我自己的重要决定：${p.ai_decision || "未填写"}
+
+## 最大困难
+- 困难：${p.big_problem || "未填写"}
+- 解决：${p.solution || "未填写"}
+
+## 如果再给我一天
+- 最想改进：${p.improvement || "未填写"}
+- 因为：${p.improvement_reason || "未填写"}
+
+## 路演前检查（供参考，不必念出）
+- 已完成检查：${join(p.rehearsal_check) || "未填写"}
+- 5 句话速记：${p.five_lines || "未填写"}
+
+# 输出要求
+1. 开场（约 10 秒）：打招呼 + 名字 + 作品名 + 一句话介绍
+2. 问题与用户（约 20 秒）：谁在什么场景遇到什么问题
+3. 现场演示（约 60–90 秒）：只讲最核心的一个功能，给出“第一步→然后→最后得到”的演示脚本
+4. AI 如何帮助我（约 20 秒）：用了哪些 AI、帮了什么、我自己做了什么决定
+5. 困难与解决（约 15 秒）
+6. 下一步改进（约 10 秒）
+7. 结束语（约 5 秒）：以上就是我的作品《${name}》，谢谢大家
+8. 附：可能被问到的 3 个问题及简短回答
+要求：口语化、短句、有节奏；控制在 2–3 分钟；不编造事实，信息缺失处标注“待补充”。`
+  }
+
   const resultMap = { green: "🟢 可以展示", yellow: "🟡 修完再展示", red: "🔴 暂停展示" }
   const current = p.test_status || p.final_result
   return `# 角色
@@ -155,6 +214,18 @@ export function mockPolish(stage, payload) {
   if (stage === "inspiration" && out.problem && !out.why) {
     out.why = "建议补充：说明该问题的影响人数、发生频率，以及解决后带来的具体收益。"
   }
+  if (stage === "roadshow") {
+    if (out.one_liner && !out.one_liner.endsWith("。")) out.one_liner += "。"
+    if (!out.five_lines) {
+      out.five_lines = [
+        `1. 我发现了：${out.problem_found || "待补充"}`,
+        `2. 我做了：${out.project_name || "待补充"}`,
+        `3. 使用方式：${out.step_first || "待补充"}`,
+        `4. AI 帮助：${join(out.ai_help) || "待补充"}`,
+        `5. 下一步：${out.improvement || "待补充"}`,
+      ].join(" / ")
+    }
+  }
   if (stage === "design") {
     if (out.one_liner && !out.one_liner.endsWith("。")) out.one_liner += "。"
     if (!out.ai_prompt) {
@@ -174,6 +245,7 @@ function buildMessages(stage, payload) {
     inspiration: "这是AI灵感卡，重点润色：问题定义、价值说明、表述清晰度。",
     design: "这是AI设计卡，重点润色：一句话定义、用户场景、功能描述、AI能力与流程一致性。",
     test: "这是AI测试卡，重点润色：问题记录、复现描述、结论表述的客观性。",
+    roadshow: "这是AI路演卡，重点润色：口语化表达、路演节奏、核心功能聚焦，让 2–3 分钟讲清楚作品。",
   }[stage]
   const user = {
     task: "polish_form_payload",

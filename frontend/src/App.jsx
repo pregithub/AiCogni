@@ -4,11 +4,12 @@ import { api } from './api'
 import SchemaForm from './components/SchemaForm'
 import DiffView from './components/DiffView'
 
-const STAGES = ['inspiration', 'design', 'test']
+const STAGES = ['inspiration', 'design', 'test', 'roadshow']
 const STAGE_META = {
   inspiration: { name: 'AI 灵感卡', desc: '从发现问题，到设计你的第一个 AI 作品。' },
   design: { name: 'AI 设计卡', desc: '把想法告诉 AI，让 AI 帮助你创造。公共信息会自动复用。' },
   test: { name: 'AI 测试卡', desc: '路演前检查作品是否可用，请实际操作一遍。' },
+  roadshow: { name: 'AI 路演卡', desc: '把作品讲给评委听：2–3 分钟说清做了什么、为什么做、怎么用。' },
 }
 const SHARED_KEYS = ['project_name', 'creator_name', 'project_date', 'project_type']
 
@@ -55,6 +56,33 @@ const TEST_DATA = {
     color_pref: '蓝白色系',
     style_ref: 'Notion、夸克学习工具',
     ai_prompt: ''
+  },
+  roadshow: {
+    project_name: '错题本助手',
+    creator_name: '张小明',
+    project_date: '2026-12-10',
+    project_type: 'AI工具',
+    self_intro: '大家好，我是张小明，今天带来的是一个帮高中生用好错题的小工具。',
+    one_liner: '它是一个AI错题本助手，帮助高中生分析错因、找到薄弱知识点，并推荐针对性练习。',
+    problem_found: '我和同学刷题时经常反复做错同一类题，但不知道问题出在哪，也不知道该补哪块知识。',
+    problem_scene: '每天晚上做完作业、整理错题的时候',
+    help_target: '想认真提分、但不知道怎么高效利用错题的高中生',
+    step_first: '把错题拍照或输入题目和我的答案',
+    step_then: '点击“分析错因”，AI识别题目、判断错因并归类知识点',
+    final_result: '一份错因分析报告和5道针对性练习题',
+    core_feature: '上传一道错题，马上得到清晰的错因分析和同类练习推荐。',
+    core_value: '少刷重复题，把时间花在真正的薄弱点上。',
+    feature_status: '基本可以使用，还有小问题',
+    ai_tools: ['DeepSeek', '豆包'],
+    ai_help: ['找灵感', '写代码', '修改 Bug'],
+    ai_other: '',
+    ai_decision: '我决定第一版只做“拍照识别错因”这一个功能，先把最核心的体验做好。',
+    big_problem: '一开始上传模糊图片识别会失败，用户也不知道为什么。',
+    solution: '我加了“分析中”状态提示和失败重试入口，并限制图片清晰度提示。',
+    improvement: '把错因报告做得更直观，并支持一键生成一周练习计划。',
+    improvement_reason: '这是用户最想要的下一步，也最能体现产品的长期价值。',
+    rehearsal_check: ['作品已经提前打开', '核心功能可以正常运行', '演示数据已经准备好', '知道第一句话讲什么', '知道演示哪个功能', '不讲所有功能，只讲最重要的一个', '出现 Bug 也继续往下讲', '控制在 2–3 分钟内'],
+    five_lines: '1. 我发现了刷题反复错同类题的问题 / 2. 我做了AI错题本助手 / 3. 拍照上传就能看错因 / 4. 我用AI写代码、找Bug / 5. 下一步做一周练习计划'
   },
   test: {
     project_name: '错题本助手',
@@ -132,6 +160,7 @@ export default function App() {
     inspiration: useQuery({ queryKey: ['schema','inspiration'], queryFn: () => api.getSchema('inspiration') }),
     design: useQuery({ queryKey: ['schema','design'], queryFn: () => api.getSchema('design') }),
     test: useQuery({ queryKey: ['schema','test'], queryFn: () => api.getSchema('test') }),
+    roadshow: useQuery({ queryKey: ['schema','roadshow'], queryFn: () => api.getSchema('roadshow') }),
   }
 
   // hydrate shared from server
@@ -242,7 +271,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">AiCogni <span>AI 作品提交表单</span></div>
-        <p className="sub">灵感 → 设计 → 测试三阶段提交；提交后自动生成可复制到百度秒答的润色提示词。</p>
+        <p className="sub">灵感 → 设计 → 测试 → 路演四阶段提交；提交后自动生成可复制到百度秒答的润色提示词。</p>
         <div className="stepper">
           {STAGES.map((s, i) => (
             <button key={s} className={`step ${i===step?'active':''} ${projectQ.data?.submissions?.[s]?.status==='submitted' && i!==step ? 'done':''}`} onClick={() => setStep(i)} type="button">
@@ -274,7 +303,7 @@ export default function App() {
 
           <div className="panel">
             <h2 className="panel-title">润色后的百度秒答提示词</h2>
-            <p className="panel-desc">提交后自动生成。复制后可直接粘贴到百度秒答，让它继续做产品/设计/测试。</p>
+            <p className="panel-desc">提交后自动生成。复制后可直接粘贴到百度秒答，让它继续做产品/设计/测试/路演。</p>
             {polishStatus==='pending' && <div className="pending-box"><span className="spinner"></span>正在生成润色提示词…</div>}
             {sub?.polished_prompt ? (
               <>

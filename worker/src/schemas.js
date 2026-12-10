@@ -1,11 +1,12 @@
 import inspiration from "../../shared/form_schemas/inspiration.v1.json"
 import design from "../../shared/form_schemas/design.v1.json"
 import test from "../../shared/form_schemas/test.v1.json"
+import roadshow from "../../shared/form_schemas/roadshow.v1.json"
 import Ajv2020 from "ajv/dist/2020"
 import addFormats from "ajv-formats"
 
-export const STAGES = ["inspiration", "design", "test"]
-export const SCHEMAS = { inspiration, design, test }
+export const STAGES = ["inspiration", "design", "test", "roadshow"]
+export const SCHEMAS = { inspiration, design, test, roadshow }
 export const STAGE_VERSION = "v1"
 
 const ajv = new Ajv2020({ allErrors: true, strict: false })

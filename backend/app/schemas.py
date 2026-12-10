@@ -2,7 +2,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field
 from datetime import datetime
 
-Stage = Literal["inspiration", "design", "test"]
+Stage = Literal["inspiration", "design", "test", "roadshow"]
 
 class ProjectCreate(BaseModel):
     name: str = ""

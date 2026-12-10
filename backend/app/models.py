@@ -19,7 +19,7 @@ class Submission(Base):
     __tablename__ = "submissions"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
     project_id: Mapped[str] = mapped_column(String(32), index=True)
-    stage: Mapped[str] = mapped_column(String(32), index=True)  # inspiration|design|test
+    stage: Mapped[str] = mapped_column(String(32), index=True)  # inspiration|design|test|roadshow
     schema_version: Mapped[str] = mapped_column(String(32), default="v1")
     status: Mapped[str] = mapped_column(String(32), default="draft")  # draft|submitted
     payload_raw: Mapped[dict] = mapped_column(JSON, default=dict)
