@@ -31,6 +31,7 @@ class SubmissionOut(BaseModel):
     polish_error: Optional[str] = None
     model: Optional[str] = None
     prompt_version: Optional[str] = None
+    polished_prompt: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     submitted_at: Optional[datetime] = None

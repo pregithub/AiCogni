@@ -83,7 +83,7 @@ export default function App() {
   })
   const submitMut = useMutation({
     mutationFn: (payload) => api.submit(projectId, stage, payload),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['project', projectId] }); showToast('已提交，润色中…'); if (step < 2) setStep(step + 1) },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['project', projectId] }); showToast('已提交，正在生成润色提示词…') },
     onError: (e) => {
       const errs = e?.data?.detail?.errors
       if (errs?.length) showToast('校验失败：' + errs[0].path + ' ' + errs[0].message)
@@ -92,7 +92,7 @@ export default function App() {
   })
   const retryMut = useMutation({
     mutationFn: (id) => api.retryPolish(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['project', projectId] }); showToast('已触发重试') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['project', projectId] }); showToast('已触发重试生成') },
   })
   const acceptMut = useMutation({
     mutationFn: (id) => api.acceptPolish(id),
@@ -126,7 +126,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">AiCogni <span>AI 作品提交表单</span></div>
-        <p className="sub">灵感 → 设计 → 测试三阶段提交；后端 FastAPI 校验，提交后自动润色并可对比采纳。</p>
+        <p className="sub">灵感 → 设计 → 测试三阶段提交；提交后自动生成可复制到百度秒答的润色提示词。</p>
         <div className="stepper">
           {STAGES.map((s, i) => (
             <button key={s} className={`step ${i===step?'active':''} ${projectQ.data?.submissions?.[s]?.status==='submitted' && i!==step ? 'done':''}`} onClick={() => setStep(i)} type="button">
@@ -150,6 +150,21 @@ export default function App() {
               </div>
             )}
           </div>
+
+          <div className="panel">
+            <h2 className="panel-title">润色后的百度秒答提示词</h2>
+            <p className="panel-desc">提交后自动生成。复制后可直接粘贴到百度秒答，让它继续做产品/设计/测试。</p>
+            {polishStatus==='pending' && <div className="pending-box"><span className="spinner"></span>正在生成润色提示词…</div>}
+            {sub?.polished_prompt ? (
+              <>
+                <textarea className="prompt-output" readOnly value={sub.polished_prompt} />
+                <div className="btns mt-10">
+                  <button className="primary" type="button" onClick={async ()=>{ try { await navigator.clipboard.writeText(sub.polished_prompt); showToast('提示词已复制，可粘贴到百度秒答'); } catch { const ta=document.createElement('textarea'); ta.value=sub.polished_prompt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast('提示词已复制，可粘贴到百度秒答'); } }}>一键复制提示词</button>
+                  {polishStatus==='failed' && <span className="muted">生成过程有异常，已给出可用版本，可重试。</span>}
+                </div>
+              </>
+            ) : (polishStatus!=='pending' && <div className="muted">提交本卡后，这里会显示润色后的提示词。</div>)}
+          </div>
         </main>
 
         <aside className="side">
@@ -157,26 +172,36 @@ export default function App() {
             <h2 className="panel-title side-title">提交状态</h2>
             <div className="meta-row"><span className="meta-k">当前阶段</span><span className="meta-v">{STAGE_META[stage].name}</span></div>
             <div className="meta-row"><span className="meta-k">提交</span><span className="meta-v"><span className={`status ${sub?.status==='submitted'?'ok':'draft'}`}><span className="dot"></span>{sub?.status==='submitted'?'已提交':'未提交'}</span></span></div>
-            <div className="meta-row"><span className="meta-k">AI 润色</span><span className="meta-v"><span className={`status ${polishBadge[0]}`}><span className="dot"></span>{polishBadge[1]}</span></span></div>
+            <div className="meta-row"><span className="meta-k">提示词生成</span><span className="meta-v"><span className={`status ${polishBadge[0]}`}><span className="dot"></span>{polishBadge[1]}</span></span></div>
             <div className="meta-row"><span className="meta-k">项目 ID</span><span className="meta-v mono">{projectId || '...'}</span></div>
             {sub?.polish_error && <div className="err-box small"><b>润色失败（已保留原文）</b><div>{sub.polish_error}</div></div>}
             <div className="btns mt-10">
-              <button className="secondary small" type="button" disabled={!sub?.id || polishStatus==='pending'} onClick={()=>retryMut.mutate(sub.id)}>重试润色</button>
-              <button className="secondary small" type="button" disabled={polishStatus!=='done'} onClick={()=>acceptMut.mutate(sub.id)}>采纳润色</button>
+              <button className="secondary small" type="button" disabled={!sub?.id || polishStatus==='pending'} onClick={()=>retryMut.mutate(sub.id)}>重试生成</button>
             </div>
           </div>
 
           <div className="panel">
-            <h2 className="panel-title side-title">润色结果 / 差异对比</h2>
-            {polishStatus==='pending' && <div className="pending-box"><span className="spinner"></span>正在润色，请稍候…</div>}
-            {polishStatus==='failed' && <div className="muted">润色失败，原文已保留。可点击“重试润色”。</div>}
-            {polishStatus==='done' && schema && (
+            <h2 className="panel-title side-title">使用说明</h2>
+            <div className="note">
+              <b>百度秒答用法</b><br/>
+              1. 填写并提交当前卡片<br/>
+              2. 等待“润色后的提示词”生成<br/>
+              3. 点击“一键复制提示词”<br/>
+              4. 粘贴到百度秒答输入框，直接生成结果
+            </div>
+          </div>
+
+          <div className="panel">
+            <h2 className="panel-title side-title">字段差异（可选查看）</h2>
+            {polishStatus==='done' && schema ? (
               <>
-                <div className="muted mb-8">以下仅展示有变化的字段（原文不会被自动覆盖）。</div>
+                <div className="muted mb-8">以下为字段级润色差异（原文不会自动覆盖）。</div>
                 <DiffView schema={schema} raw={sub?.payload_raw||{}} polished={sub?.payload_polished||{}} />
+                <div className="btns mt-10">
+                  <button className="secondary small" type="button" disabled={polishStatus!=='done'} onClick={()=>acceptMut.mutate(sub.id)}>采纳字段润色</button>
+                </div>
               </>
-            )}
-            {(polishStatus==='idle') && <div className="muted">提交后将在这里显示润色结果与差异。</div>}
+            ) : <div className="muted">提交并完成润色后显示。</div>}
           </div>
 
           <div className="panel">

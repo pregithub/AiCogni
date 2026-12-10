@@ -155,7 +155,7 @@ export default function SchemaForm({ schema, defaultValues, onSubmit, onSaveDraf
         <span className="muted">{isDirty ? '有未保存修改' : '已同步'} · 前后端共用 JSON Schema 校验</span>
         <div className="btns">
           <button type="button" className="secondary" onClick={handleSubmit(onSaveDraft)}>保存草稿</button>
-          <button type="submit" className="primary">提交并润色</button>
+          <button type="submit" className="primary">提交并生成提示词</button>
         </div>
       </div>
     </form>

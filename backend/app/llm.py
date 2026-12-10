@@ -48,6 +48,148 @@ def _build_messages(stage: str, payload: dict[str, Any]) -> list[dict]:
     ]
 
 
+def _join(arr):
+    if not arr: return ""
+    if isinstance(arr, list): return "、".join([str(x) for x in arr if x])
+    return str(arr)
+
+def build_baidu_prompt(stage: str, p: dict[str, Any]) -> str:
+    """Build a ready-to-paste prompt for 百度秒答 based on polished form payload."""
+    p = p or {}
+    name = p.get("project_name") or "未命名项目"
+    ptype = p.get("project_type") or "AI作品"
+    creator = p.get("creator_name") or "创作者"
+    if stage == "inspiration":
+        return f"""# 角色
+你是一位资深AI产品顾问，擅长把早期想法打磨成可落地的产品方案。
+
+# 任务
+基于以下《AI灵感卡》信息，帮我把这个想法细化为一个可执行的MVP方案。
+
+# 灵感卡信息
+- 项目名称：{name}
+- 创作者：{creator}
+- 作品类型：{ptype}
+- 灵感来源：{_join(p.get("inspiration_source")) or "未填写"}
+- 灵感说明：{p.get("inspiration_detail") or "未填写"}
+- 核心问题（谁+遇到什么麻烦+需要什么帮助）：{p.get("problem") or "未填写"}
+- 为什么值得解决：{p.get("why") or "未填写"}
+
+# 输出要求
+1. 一句话产品定义（给谁、解决什么问题、提供什么价值）
+2. 目标用户画像与典型使用场景（2-3个）
+3. MVP核心功能清单（不超过3个），每个说明：功能名/用户怎么用/预期结果
+4. 建议的AI能力与实现思路（不编造不存在的事实）
+5. 下一步7天可执行计划
+请直接输出方案内容，结构清晰，可直接用于继续做产品设计。"""
+
+    if stage == "design":
+        features = []
+        for i in (1,2,3):
+            n = p.get(f"feature{i}_name")
+            if n:
+                features.append(f"{i}. {n}\n   - 它可以：{p.get(f'feature{i}_what') or '未填写'}\n   - 用户如何使用：{p.get(f'feature{i}_how') or '未填写'}")
+        features_text = "\n".join(features) or "未填写"
+
+        spec = []
+        if ptype == "AI游戏":
+            spec = [f"- 游戏目标：{p.get('game_goal') or '未填写'}", f"- 游戏规则：{p.get('game_rules') or '未填写'}", f"- 玩家角色：{p.get('game_player') or '未填写'}", f"- AI角色：{p.get('game_ai') or '未填写'}"]
+        elif ptype == "AI智能体 Agent":
+            spec = [f"- 智能体名称：{p.get('agent_name') or '未填写'}", f"- 核心任务：{p.get('agent_task') or '未填写'}", f"- 工作步骤：{p.get('agent_steps') or '未填写'}"]
+        else:
+            spec = [f"- 首页：{p.get('page_home') or '未填写'}", f"- 功能页：{p.get('page_feature') or '未填写'}", f"- 结果页：{p.get('page_result') or '未填写'}"]
+        spec_text = "\n".join(spec)
+
+        return f"""# 角色
+你是一位资深AI产品设计与原型实现专家。
+
+# 任务
+请根据以下《AI设计卡（AI创造说明书）》信息，直接产出一个可运行的MVP方案与实现结果（优先给出可直接使用的页面/代码/交互说明）。
+
+# 设计卡信息
+- 项目名称：{name}
+- 创作者：{creator}
+- 作品类型：{ptype}
+- 一句话介绍：{p.get('one_liner') or '未填写'}
+
+## 目标用户
+- 用户年龄：{p.get('user_age') or '未填写'}
+- 用户身份：{p.get('user_role') or '未填写'}
+- 使用场景：{p.get('user_scene') or '未填写'}
+
+## 核心功能（最多3个）
+{features_text}
+
+## AI能力
+- 选用能力：{_join(p.get('ai_capability')) or '未填写'}
+- AI角色名：{p.get('ai_name') or '未填写'}
+- AI身份：{p.get('ai_role') or '未填写'}
+- AI会做什么：{p.get('ai_does') or '未填写'}
+
+## 用户使用流程
+- 用户输入：{p.get('flow_input') or '未填写'}
+- AI处理：{p.get('flow_ai') or '未填写'}
+- 输出结果：{p.get('flow_output') or '未填写'}
+
+## 专项设计
+{spec_text}
+
+## 视觉风格
+- 风格：{_join(p.get('style')) or '未填写'}
+- 颜色偏好：{p.get('color_pref') or '未填写'}
+- 参考风格：{p.get('style_ref') or '未填写'}
+
+# 输出要求
+1. 先给出MVP信息架构与页面/模块清单
+2. 按核心功能给出可运行的实现（前端页面/交互/必要逻辑）
+3. 异常与空状态处理
+4. 运行说明与演示路径
+5. 不要编造未提供的事实；信息缺失处用“待补充”标注并给出合理默认方案。
+{("补充要求：" + p.get("ai_prompt")) if p.get("ai_prompt") else ""}"""
+
+    # test
+    result_map = {"green":"🟢 可以展示","yellow":"🟡 修完再展示","red":"🔴 暂停展示"}
+    return f"""# 角色
+你是一位资深QA测试与产品验收专家。
+
+# 任务
+基于以下《AI测试卡（Demo Day）》信息，输出一份可执行的测试结论与修复建议。
+
+# 测试卡信息
+- 作品名称：{name}
+- 测试人：{p.get('tester_name') or '未填写'}
+- 测试时间：{p.get('test_date') or '未填写'}
+- 当前状态：{result_map.get(p.get('test_status') or p.get('final_result'), p.get('test_status') or '未填写')}
+- 作品帮助谁：{p.get('helps_who') or '未填写'}
+- 用户最需要完成的一件事：{p.get('one_thing') or '未填写'}
+
+## 核心功能测试
+- 已通过检查：{_join(p.get('core_check')) or '未填写'}
+- 核心功能是否通过：{p.get('core_pass') or '未填写'}
+- 发现的问题：{p.get('core_issues') or '未填写'}
+
+## 用户操作测试
+- 已通过检查：{_join(p.get('ux_check')) or '未填写'}
+- 用户卡住的地方：{p.get('ux_stuck') or '未填写'}
+
+## 异常测试
+- 尝试过的操作：{_join(p.get('abnormal_try')) or '未填写'}
+- 出现的问题类型：{_join(p.get('abnormal_seen')) or '未填写'}
+- 问题记录：{p.get('abnormal_issues') or '未填写'}
+
+## 展示前检查
+- 已完成：{_join(p.get('precheck')) or '未填写'}
+- 最终结论：{result_map.get(p.get('final_result'), p.get('final_result') or '未填写')}
+
+# 输出要求
+1. 测试结论（是否达到Demo Day展示标准）与理由
+2. 按优先级P0/P1/P2列出问题清单（现象/影响/复现/建议修复）
+3. 可直接执行的修复步骤（按先后顺序）
+4. 回归测试清单（勾选项）
+5. 给出路演前最后5分钟检查脚本
+请基于提供信息，不要编造未出现的问题；信息不足处标注“待补充”。"""
+
+
 def _mock_polish(stage: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Deterministic local fallback when no LLM API key is configured."""
     out = json.loads(json.dumps(payload, ensure_ascii=False))

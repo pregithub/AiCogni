@@ -12,9 +12,19 @@ from .schemas import (
     ProjectCreate, ProjectOut, SubmissionOut, DraftIn, SubmitIn, ProjectBundleOut
 )
 from .schema_store import load_schema, validate_payload, STAGES, STAGE_VERSION, get_prompt_version
-from .llm import polish_payload
+from .llm import polish_payload, build_baidu_prompt
 
 Base.metadata.create_all(bind=engine)
+
+# lightweight sqlite migration for MVP
+def _ensure_columns():
+    with engine.connect() as conn:
+        rows = conn.exec_driver_sql("PRAGMA table_info(submissions)").fetchall()
+        cols = {r[1] for r in rows}
+        if "polished_prompt" not in cols:
+            conn.exec_driver_sql("ALTER TABLE submissions ADD COLUMN polished_prompt TEXT")
+            conn.commit()
+_ensure_columns()
 
 app = FastAPI(title="AiCogni API", version="0.1.0")
 app.add_middleware(
@@ -71,6 +81,7 @@ def _run_polish(submission_id: str):
                 if errors2:
                     raise ValueError("Polished result failed schema validation: " + str(errors2[:3]))
             sub.payload_polished = polished
+            sub.polished_prompt = build_baidu_prompt(sub.stage, polished)
             sub.polish_status = "done"
             sub.polish_error = None
         except Exception as e:
@@ -78,6 +89,7 @@ def _run_polish(submission_id: str):
             sub.polish_status = "failed"
             sub.polish_error = str(e)[:1000]
             sub.payload_polished = None
+            sub.polished_prompt = build_baidu_prompt(sub.stage, sub.payload_raw or {})
         sub.updated_at = datetime.utcnow()
         db.commit()
     finally:
@@ -169,6 +181,7 @@ def submit(project_id: str, stage: str, data: SubmitIn, background: BackgroundTa
     sub.polish_status = "pending"
     sub.polish_error = None
     sub.payload_polished = None
+    sub.polished_prompt = None
     sub.prompt_version = get_prompt_version(stage)
     sub.model = os.getenv("LLM_MODEL", "mock-local")
     # sync project meta

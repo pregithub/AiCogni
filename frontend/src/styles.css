@@ -54,3 +54,5 @@ input.invalid,textarea.invalid,select.invalid{border-color:#fca5a5;background:#f
 .diff-label{font-size:11px;color:var(--muted);margin-bottom:4px}.diff-val{white-space:pre-wrap;word-break:break-word}
 .result-options{display:flex;gap:10px;flex-wrap:wrap}.r-opt{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:50;max-width:min(560px,calc(100vw - 32px))}
+
+.prompt-output{width:100%;min-height:260px;padding:10px;border:1px solid var(--line2);border-radius:8px;background:#fcfcfd;font-size:12px;line-height:1.7;resize:vertical;font-family:var(--font)}
