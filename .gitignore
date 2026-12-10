@@ -12,6 +12,7 @@ dist/
 *.log
 .vite/
 worker/node_modules/
+.wrangler/
 worker/.wrangler/
 .dev.vars
 wrangler.toml.bak
