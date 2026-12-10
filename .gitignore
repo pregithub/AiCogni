@@ -11,3 +11,7 @@ dist/
 *.sqlite
 *.log
 .vite/
+worker/node_modules/
+worker/.wrangler/
+.dev.vars
+wrangler.toml.bak
