@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AiCogni - AI 作品提交表单</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">AiCogni <span>AI 作品提交表单</span></div>
+    <p class="sub">按「灵感 → 设计 → 测试」三阶段提交，公共信息自动复用；提交后模拟大模型润色。</p>
+    <div class="stepper" id="stepper">
+      <button class="step active" data-step="0" type="button"><span class="n">1</span>AI 灵感卡</button>
+      <button class="step" data-step="1" type="button"><span class="n">2</span>AI 设计卡</button>
+      <button class="step" data-step="2" type="button"><span class="n">3</span>AI 测试卡</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <!-- STEP 0 -->
+      <form class="form-step" id="step-0" data-stage="inspiration" novalidate>
+        <div class="panel">
+          <h2 class="panel-title">AI 灵感卡</h2>
+          <p class="panel-desc">从发现问题，到设计你的第一个 AI 作品。</p>
+
+          <section class="sec">
+            <div class="sec-h"><h3>一、项目基本信息</h3><span class="badge">公共字段 · 三卡复用</span></div>
+            <div class="grid">
+              <div class="field"><label for="project_name">项目小名<span class="req">*</span></label><input id="project_name" name="project_name" type="text" required placeholder="给你的作品起个名字" data-shared="project_name"></div>
+              <div class="field"><label for="creator_name">我的名字<span class="req">*</span></label><input id="creator_name" name="creator_name" type="text" required placeholder="创造者姓名" data-shared="creator_name"></div>
+              <div class="field"><label for="project_date">完成时间</label><input id="project_date" name="project_date" type="date" data-shared="project_date"></div>
+              <div class="field"><label for="project_type">作品类型<span class="req">*</span></label>
+                <select id="project_type" name="project_type" required data-shared="project_type">
+                  <option value="">请选择</option><option>AI游戏</option><option>AI智能体 Agent</option><option>AI网站</option><option>AI工具</option><option>AI应用</option><option>其他</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>二、我的创造灵感来源</h3><span class="badge">可多选</span></div>
+            <div class="checks">
+              <label class="check"><input type="checkbox" name="inspiration_source" value="真实问题"><span>真实问题<small>生活/学习中遇到不便</small></span></label>
+              <label class="check"><input type="checkbox" name="inspiration_source" value="好奇想象"><span>好奇想象<small>把想象变成作品</small></span></label>
+              <label class="check"><input type="checkbox" name="inspiration_source" value="观察他人"><span>观察他人<small>帮助别人解决问题</small></span></label>
+              <label class="check"><input type="checkbox" name="inspiration_source" value="兴趣热爱"><span>兴趣热爱<small>围绕兴趣创造</small></span></label>
+              <label class="check"><input type="checkbox" name="inspiration_source" value="模仿改进"><span>模仿改进<small>参考并加入新想法</small></span></label>
+              <label class="check"><input type="checkbox" name="inspiration_source" value="跨界组合"><span>跨界组合<small>不同领域结合</small></span></label>
+            </div>
+            <div class="field full mt-10"><label for="inspiration_detail">我的灵感来源（具体说明）</label><textarea id="inspiration_detail" name="inspiration_detail" placeholder="简单描述你的灵感是怎么来的…"></textarea></div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>三、发现问题（为什么创造？）</h3></div>
+            <div class="field full">
+              <label for="problem">谁遇到了什么问题？<span class="req">*</span></label>
+              <div class="hint">格式：谁 + 遇到什么麻烦 + 需要什么帮助</div>
+              <textarea id="problem" name="problem" required placeholder="例如：高三学生在刷题时遇到错题反复错的问题，需要一个能分析薄弱点并推荐练习的助手。"></textarea>
+            </div>
+            <div class="field full mt-10"><label for="why">这个问题为什么值得解决？</label><textarea id="why" name="why" placeholder="说明影响范围、发生频率或解决后的价值…"></textarea></div>
+          </section>
+
+          <div class="actions">
+            <span class="muted" id="draft-status-0">草稿未保存</span>
+            <div class="btns">
+              <button type="button" class="secondary" data-action="save" data-step="0">保存草稿</button>
+              <button type="submit" class="primary">提交并下一步</button>
+            </div>
+          </div>
+        </div>
+      </form>
+      <!-- STEP 1 -->
+      <form class="form-step hidden" id="step-1" data-stage="design" novalidate>
+        <div class="panel">
+          <h2 class="panel-title">AI 设计卡（AI 创造说明书）</h2>
+          <p class="panel-desc">把想法告诉 AI，让 AI 帮助你创造。公共信息已从灵感卡带入。</p>
+
+          <section class="sec">
+            <div class="sec-h"><h3>一、项目基本信息</h3><span class="badge">已复用 · 可修改</span></div>
+            <div class="grid">
+              <div class="field"><label for="project_name_2">项目名称<span class="req">*</span></label><input id="project_name_2" name="project_name" type="text" required data-shared="project_name"></div>
+              <div class="field"><label for="creator_name_2">创造者</label><input id="creator_name_2" name="creator_name" type="text" data-shared="creator_name"></div>
+              <div class="field"><label for="project_date_2">完成时间</label><input id="project_date_2" name="project_date" type="date" data-shared="project_date"></div>
+              <div class="field"><label for="project_type_2">项目类型<span class="req">*</span></label>
+                <select id="project_type_2" name="project_type" required data-shared="project_type">
+                  <option value="">请选择</option><option>AI游戏</option><option>AI智能体 Agent</option><option>AI网站</option><option>AI工具</option><option>AI应用</option><option>其他</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>二、我的创造想法</h3></div>
+            <div class="field full">
+              <label for="one_liner">一句话介绍我的作品<span class="req">*</span></label>
+              <div class="hint">格式：我想创造一个____，帮助____解决____问题。</div>
+              <textarea id="one_liner" name="one_liner" required placeholder="我想创造一个……，帮助……解决……问题。"></textarea>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>三、我的用户</h3></div>
+            <div class="grid">
+              <div class="field"><label for="user_age">用户年龄</label><input id="user_age" name="user_age" type="text" placeholder="如：12-18岁 / 成年人"></div>
+              <div class="field"><label for="user_role">用户身份</label><input id="user_role" name="user_role" type="text" placeholder="如：学生 / 上班族 / 老师"></div>
+              <div class="field full"><label for="user_scene">使用场景</label><textarea id="user_scene" name="user_scene" placeholder="用户在什么情况下会用到它？"></textarea></div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>四、核心功能设计</h3><span class="badge">最多 3 个</span></div>
+            <div class="feature-box">
+              <div class="label">功能 1 <span class="req">*</span></div>
+              <div class="grid">
+                <div class="field"><label>名称</label><input type="text" name="feature1_name" placeholder="功能名称" required></div>
+                <div class="field full"><label>它可以</label><textarea name="feature1_what" style="min-height:56px" placeholder="这个功能做什么"></textarea></div>
+                <div class="field full"><label>用户如何使用</label><textarea name="feature1_how" style="min-height:56px" placeholder="用户怎么操作"></textarea></div>
+              </div>
+            </div>
+            <div class="feature-box">
+              <div class="label">功能 2</div>
+              <div class="grid">
+                <div class="field"><label>名称</label><input type="text" name="feature2_name" placeholder="功能名称"></div>
+                <div class="field full"><label>它可以</label><textarea name="feature2_what" style="min-height:56px" placeholder="这个功能做什么"></textarea></div>
+                <div class="field full"><label>用户如何使用</label><textarea name="feature2_how" style="min-height:56px" placeholder="用户怎么操作"></textarea></div>
+              </div>
+            </div>
+            <div class="feature-box">
+              <div class="label">功能 3（可选）</div>
+              <div class="grid">
+                <div class="field"><label>名称</label><input type="text" name="feature3_name" placeholder="功能名称"></div>
+                <div class="field full"><label>它可以</label><textarea name="feature3_what" style="min-height:56px" placeholder="这个功能做什么"></textarea></div>
+                <div class="field full"><label>用户如何使用</label><textarea name="feature3_how" style="min-height:56px" placeholder="用户怎么操作"></textarea></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>五、AI 能力设计</h3></div>
+            <div class="checks">
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI聊天对话"><span>AI聊天对话</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI内容生成"><span>AI内容生成</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI图片生成"><span>AI图片生成</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI语音识别"><span>AI语音识别</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI视觉识别"><span>AI视觉识别</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI分析判断"><span>AI分析判断</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI自动规划"><span>AI自动规划</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI角色互动"><span>AI角色互动</span></label>
+              <label class="check"><input type="checkbox" name="ai_capability" value="AI自动执行任务"><span>AI自动执行任务</span></label>
+            </div>
+            <div class="grid mt-10">
+              <div class="field"><label for="ai_name">AI 角色名（可选）</label><input id="ai_name" name="ai_name" type="text" placeholder="如：小 Cogni"></div>
+              <div class="field"><label for="ai_role">AI 身份</label><input id="ai_role" name="ai_role" type="text" placeholder="如：学习助手 / 游戏导师"></div>
+              <div class="field full"><label for="ai_does">AI 会做什么</label><textarea id="ai_does" name="ai_does" style="min-height:56px" placeholder="描述 AI 的职责与行为"></textarea></div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>六、用户使用流程</h3></div>
+            <div class="grid">
+              <div class="field"><label for="flow_input">用户输入</label><textarea id="flow_input" name="flow_input" style="min-height:56px" placeholder="用户需要提供什么？"></textarea></div>
+              <div class="field"><label for="flow_ai">AI 处理</label><textarea id="flow_ai" name="flow_ai" style="min-height:56px" placeholder="AI 需要完成什么？"></textarea></div>
+              <div class="field full"><label for="flow_output">输出结果</label><textarea id="flow_output" name="flow_output" style="min-height:56px" placeholder="用户最终得到什么？"></textarea></div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>七、专项设计</h3><span class="badge" id="spec-badge">按作品类型显示</span></div>
+            <div id="spec-game" class="spec hidden">
+              <div class="grid">
+                <div class="field full"><label>游戏目标</label><input type="text" name="game_goal" placeholder="玩家要达成什么"></div>
+                <div class="field full"><label>游戏规则</label><textarea name="game_rules" style="min-height:56px"></textarea></div>
+                <div class="field"><label>玩家角色</label><input type="text" name="game_player"></div>
+                <div class="field"><label>AI 角色</label><input type="text" name="game_ai"></div>
+              </div>
+            </div>
+            <div id="spec-agent" class="spec hidden">
+              <div class="grid">
+                <div class="field"><label>智能体名称</label><input type="text" name="agent_name"></div>
+                <div class="field"><label>核心任务</label><input type="text" name="agent_task"></div>
+                <div class="field full"><label>工作步骤</label><textarea name="agent_steps" placeholder="1. …&#10;2. …&#10;3. …"></textarea></div>
+              </div>
+            </div>
+            <div id="spec-web" class="spec hidden">
+              <div class="grid">
+                <div class="field"><label>页面：首页</label><input type="text" name="page_home" placeholder="首页包含什么"></div>
+                <div class="field"><label>页面：功能页</label><input type="text" name="page_feature" placeholder="功能页包含什么"></div>
+                <div class="field full"><label>页面：结果页</label><input type="text" name="page_result" placeholder="结果页包含什么"></div>
+              </div>
+            </div>
+            <div class="hint mt-8">当前类型：<strong id="ptype-label">未选择</strong>（切换上方“项目类型”会联动）</div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>八、视觉风格要求</h3></div>
+            <div class="grid">
+              <div class="field full">
+                <label>作品风格</label>
+                <div class="checks">
+                  <label class="check"><input type="checkbox" name="style" value="科技未来"><span>科技未来</span></label>
+                  <label class="check"><input type="checkbox" name="style" value="简洁高级"><span>简洁高级</span></label>
+                  <label class="check"><input type="checkbox" name="style" value="可爱童趣"><span>可爱童趣</span></label>
+                  <label class="check"><input type="checkbox" name="style" value="游戏风格"><span>游戏风格</span></label>
+                  <label class="check"><input type="checkbox" name="style" value="商业产品风格"><span>商业产品风格</span></label>
+                </div>
+              </div>
+              <div class="field"><label for="color_pref">颜色偏好</label><input id="color_pref" name="color_pref" type="text" placeholder="如：蓝白 / 深色系"></div>
+              <div class="field"><label for="style_ref">参考风格</label><input id="style_ref" name="style_ref" type="text" placeholder="参考产品/网站/截图链接"></div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>九、给 AI 的创造指令</h3></div>
+            <div class="field full">
+              <label for="ai_prompt">生成指令（可手改）</label>
+              <textarea id="ai_prompt" name="ai_prompt" style="min-height:90px" placeholder="请根据以上AI创造说明书，帮助我创造一个完整的____作品。要求：1.实现核心功能 2.优先MVP 3.可运行 4.界面简单易用 5.符合目标用户需求"></textarea>
+              <div class="btns mt-8"><button type="button" class="secondary small" id="gen-prompt">根据表单生成指令</button></div>
+            </div>
+          </section>
+
+          <div class="actions">
+            <span class="muted" id="draft-status-1">草稿未保存</span>
+            <div class="btns">
+              <button type="button" class="secondary" data-action="prev" data-step="1">上一步</button>
+              <button type="button" class="secondary" data-action="save" data-step="1">保存草稿</button>
+              <button type="submit" class="primary">提交并下一步</button>
+            </div>
+          </div>
+        </div>
+      </form>
+      <!-- STEP 2 -->
+      <form class="form-step hidden" id="step-2" data-stage="test" novalidate>
+        <div class="panel">
+          <h2 class="panel-title">AI 测试卡（Demo Day）</h2>
+          <p class="panel-desc">路演前检查作品是否可用。请实际操作一遍，不要只看页面。</p>
+
+          <section class="sec">
+            <div class="sec-h"><h3>基本信息</h3><span class="badge">公共字段</span></div>
+            <div class="grid">
+              <div class="field"><label for="project_name_3">作品名称<span class="req">*</span></label><input id="project_name_3" name="project_name" type="text" required data-shared="project_name"></div>
+              <div class="field"><label for="tester_name">测试人</label><input id="tester_name" name="tester_name" type="text" placeholder="测试人姓名"></div>
+              <div class="field"><label for="test_date">测试时间</label><input id="test_date" name="test_date" type="date"></div>
+              <div class="field"><label for="test_status">当前状态</label>
+                <select id="test_status" name="test_status">
+                  <option value="green">🟢 可以展示</option>
+                  <option value="yellow">🟡 修完再展示</option>
+                  <option value="red">🔴 暂停展示</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>① 先确认：最重要的功能是什么？</h3></div>
+            <div class="field full"><label for="helps_who">我的作品主要帮助用户</label><textarea id="helps_who" name="helps_who" style="min-height:56px"></textarea></div>
+            <div class="field full mt-10"><label for="one_thing">用户最需要完成的一件事是</label><input id="one_thing" name="one_thing" type="text"></div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>② 核心功能测试</h3><span class="badge">Checklist</span></div>
+            <table class="checklist">
+              <tr><td><input type="checkbox" name="core_check" value="作品可以正常打开"></td><td>作品可以正常打开</td></tr>
+              <tr><td><input type="checkbox" name="core_check" value="首页/开始页面可以正常使用"></td><td>首页 / 开始页面可以正常使用</td></tr>
+              <tr><td><input type="checkbox" name="core_check" value="按钮可以正常点击"></td><td>按钮可以正常点击</td></tr>
+              <tr><td><input type="checkbox" name="core_check" value="输入内容后可以正常提交"></td><td>输入内容后可以正常提交</td></tr>
+              <tr><td><input type="checkbox" name="core_check" value="核心功能可以正常运行"></td><td>核心功能可以正常运行</td></tr>
+              <tr><td><input type="checkbox" name="core_check" value="操作完成后能得到正确结果"></td><td>操作完成后能得到正确结果</td></tr>
+              <tr><td><input type="checkbox" name="core_check" value="从开始到结束可以完整走通一次"></td><td>从开始到结束可以完整走通一次</td></tr>
+            </table>
+            <div class="grid mt-10">
+              <div class="field"><label for="core_pass">核心功能是否通过？</label>
+                <select id="core_pass" name="core_pass"><option>通过</option><option>有问题</option><option>无法使用</option></select>
+              </div>
+              <div class="field full"><label for="core_issues">发现的问题</label><textarea id="core_issues" name="core_issues" style="min-height:56px" placeholder="记录问题现象、复现步骤…"></textarea></div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>③ 用户操作测试</h3><span class="badge">找一位没参与的人试用</span></div>
+            <table class="checklist">
+              <tr><td><input type="checkbox" name="ux_check" value="看得懂这是做什么的"></td><td>看得懂这是做什么的</td></tr>
+              <tr><td><input type="checkbox" name="ux_check" value="知道第一步点哪里"></td><td>知道第一步点哪里</td></tr>
+              <tr><td><input type="checkbox" name="ux_check" value="知道下一步怎么操作"></td><td>知道下一步怎么操作</td></tr>
+              <tr><td><input type="checkbox" name="ux_check" value="不需要作者一直解释"></td><td>不需要作者一直解释</td></tr>
+              <tr><td><input type="checkbox" name="ux_check" value="操作过程中不会卡住"></td><td>操作过程中不会卡住</td></tr>
+              <tr><td><input type="checkbox" name="ux_check" value="最后能够看到结果"></td><td>最后能够看到结果</td></tr>
+            </table>
+            <div class="field full mt-10"><label for="ux_stuck">观察到用户卡住的地方</label><textarea id="ux_stuck" name="ux_stuck" style="min-height:56px"></textarea></div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>④ 异常测试</h3><span class="badge">故意“乱操作”几次</span></div>
+            <div class="grid">
+              <div class="field">
+                <label>尝试过的操作</label>
+                <div class="checks col">
+                  <label class="check"><input type="checkbox" name="abnormal_try" value="空输入点击"><span>什么都不输入，直接点击</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_try" value="超长输入"><span>输入很长的内容</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_try" value="连续点击"><span>连续点击按钮</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_try" value="返回重操作"><span>返回上一页再重新操作</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_try" value="奇怪输入"><span>输入错误或奇怪的内容</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_try" value="刷新重来"><span>刷新页面后重新开始</span></label>
+                </div>
+              </div>
+              <div class="field">
+                <label>有没有出现</label>
+                <div class="checks col">
+                  <label class="check"><input type="checkbox" name="abnormal_seen" value="页面卡死"><span>页面卡死</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_seen" value="按钮没反应"><span>按钮没反应</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_seen" value="页面打不开"><span>页面打不开</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_seen" value="内容消失"><span>内容消失</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_seen" value="明显报错"><span>出现明显报错</span></label>
+                  <label class="check"><input type="checkbox" name="abnormal_seen" value="错误结果"><span>得到错误结果</span></label>
+                </div>
+              </div>
+              <div class="field full"><label for="abnormal_issues">发现的问题</label><textarea id="abnormal_issues" name="abnormal_issues" style="min-height:56px"></textarea></div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>⑤ 展示前检查</h3></div>
+            <table class="checklist">
+              <tr><td><input type="checkbox" name="precheck" value="演示设备正常"></td><td>演示设备可以正常打开</td></tr>
+              <tr><td><input type="checkbox" name="precheck" value="网络正常"></td><td>网络正常</td></tr>
+              <tr><td><input type="checkbox" name="precheck" value="登录正常"></td><td>登录状态正常</td></tr>
+              <tr><td><input type="checkbox" name="precheck" value="账号API权限正常"></td><td>需要的账号 / API / 权限正常</td></tr>
+              <tr><td><input type="checkbox" name="precheck" value="演示数据准备好"></td><td>演示数据已经准备好</td></tr>
+              <tr><td><input type="checkbox" name="precheck" value="完整跑通"></td><td>从开始到结果完整跑通</td></tr>
+              <tr><td><input type="checkbox" name="precheck" value="无明显错别字"></td><td>关键页面没有明显错别字</td></tr>
+              <tr><td><input type="checkbox" name="precheck" value="无严重Bug"></td><td>没有影响使用的严重 Bug</td></tr>
+            </table>
+          </section>
+
+          <section class="sec">
+            <div class="sec-h"><h3>测试结果</h3></div>
+            <div class="result-box">
+              <div class="muted">选择当前状态（提交时存枚举：green / yellow / red）</div>
+              <div class="result-options">
+                <label class="r-opt"><input type="radio" name="final_result" value="green" checked> <span class="g">🟢 可以展示</span></label>
+                <label class="r-opt"><input type="radio" name="final_result" value="yellow"> <span class="y">🟡 修完再展示</span></label>
+                <label class="r-opt"><input type="radio" name="final_result" value="red"> <span class="r">🔴 暂停展示</span></label>
+              </div>
+            </div>
+            <div class="mt-10">
+              <div class="label">最后只问自己 3 个问题</div>
+              <ul class="q-list">
+                <li>用户能不能打开？</li>
+                <li>用户能不能完成最重要的一件事？</li>
+                <li>用户能不能看到正确结果？</li>
+              </ul>
+            </div>
+          </section>
+
+          <div class="actions">
+            <span class="muted" id="draft-status-2">草稿未保存</span>
+            <div class="btns">
+              <button type="button" class="secondary" data-action="prev" data-step="2">上一步</button>
+              <button type="button" class="secondary" data-action="save" data-step="2">保存草稿</button>
+              <button type="submit" class="primary">提交测试卡</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </main>
+    <aside class="side">
+      <div class="panel">
+        <h2 class="panel-title side-title">提交状态</h2>
+        <div class="meta-row"><span class="meta-k">当前阶段</span><span class="meta-v" id="side-stage">灵感卡</span></div>
+        <div class="meta-row"><span class="meta-k">草稿</span><span class="meta-v" id="side-draft"><span class="status draft"><span class="dot"></span>未保存</span></span></div>
+        <div class="meta-row"><span class="meta-k">提交</span><span class="meta-v" id="side-submit"><span class="status draft"><span class="dot"></span>未提交</span></span></div>
+        <div class="meta-row"><span class="meta-k">AI 润色</span><span class="meta-v" id="side-polish"><span class="status muted-status"><span class="dot"></span>待触发</span></span></div>
+        <div class="meta-row"><span class="meta-k">项目 ID</span><span class="meta-v mono" id="side-project-id">PRJ-LOCAL-001</span></div>
+        <div class="kpi">
+          <div class="box"><div class="num" id="kpi-step">1/3</div><div class="lab">阶段</div></div>
+          <div class="box"><div class="num" id="kpi-submitted">0</div><div class="lab">已提交</div></div>
+          <div class="box"><div class="num" id="kpi-polished">0</div><div class="lab">已润色</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title side-title">流程</h2>
+        <ul class="flow">
+          <li class="on" id="f0"><span class="ic">1</span><span>填写灵感卡并提交</span></li>
+          <li id="f1"><span class="ic">2</span><span>填写设计卡并提交</span></li>
+          <li id="f2"><span class="ic">3</span><span>填写测试卡并提交</span></li>
+          <li id="f3"><span class="ic">✦</span><span>大模型润色（异步）</span></li>
+          <li id="f4"><span class="ic">✓</span><span>对比/采纳/导出</span></li>
+        </ul>
+        <div class="note">
+          <b>MVP 说明</b><br>
+          · 数据保存在浏览器 localStorage<br>
+          · 提交后模拟 LLM 润色并生成结果<br>
+          · 可导出当前项目 JSON（含 raw/polished）
+        </div>
+        <div class="btns mt-10">
+          <button type="button" class="secondary small" id="export-json">导出 JSON</button>
+          <button type="button" class="ghost small" id="reset-all">清空本地数据</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title side-title">润色结果（当前阶段）</h2>
+        <div id="polish-empty" class="muted">提交后将在这里显示润色摘要。</div>
+        <pre id="polish-output" class="polish-output hidden"></pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="./app.js"></script>
+</body>
+</html>
