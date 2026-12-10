@@ -334,7 +334,8 @@ export default function App() {
             <h2 className="panel-title side-title">使用说明</h2>
             <div className="note">
               <b>语音输入</b><br/>
-              不方便打字？点击输入框右侧的麦克风，说话即可自动转成文字填入表单。<br/><br/>
+              不方便打字？点击输入框右侧（文本框右上角）的麦克风，说话即可自动转成文字。<br/>
+              需使用 Chrome / Edge 并允许麦克风权限。<br/><br/>
               <b>百度秒答用法</b><br/>
               1. 填写并提交当前卡片<br/>
               2. 等待“润色后的提示词”生成<br/>

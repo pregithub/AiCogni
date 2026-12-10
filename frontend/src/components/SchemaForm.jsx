@@ -24,7 +24,7 @@ function Field({ name, prop, register, errors, values }) {
       <div className="field full">
         <label htmlFor={name}>{title}</label>
         {ui.hint && <div className="hint">{ui.hint}</div>}
-        <textarea {...common} data-dictate-button-on="" placeholder={ui.placeholder || ''} className={err ? 'invalid' : ''} />
+        <textarea {...common} placeholder={ui.placeholder || ''} className={err ? 'invalid' : ''} />
         {err && <div className="err">{err.message}</div>}
       </div>
     )
@@ -81,7 +81,7 @@ function Field({ name, prop, register, errors, values }) {
     <div className="field">
       <label htmlFor={name}>{title}</label>
       {ui.hint && <div className="hint">{ui.hint}</div>}
-      <input {...common} type={ui.widget === 'date' ? 'date' : 'text'} {...(ui.widget === 'date' ? {} : { 'data-dictate-button-on': '' })} placeholder={ui.placeholder || ''} className={err ? 'invalid' : ''} />
+      <input {...common} type={ui.widget === 'date' ? 'date' : 'text'} placeholder={ui.placeholder || ''} className={err ? 'invalid' : ''} />
       {err && <div className="err">{err.message}</div>}
     </div>
   )
