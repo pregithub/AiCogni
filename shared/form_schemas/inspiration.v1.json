@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inspiration.v1",
+  "title": "AI 灵感卡",
+  "type": "object",
+  "required": ["project_name", "creator_name", "project_type", "problem"],
+  "properties": {
+    "project_name": { "type": "string", "minLength": 1, "title": "项目小名", "x-ui": {"widget": "text", "placeholder": "给你的作品起个名字", "group": "basic"} },
+    "creator_name": { "type": "string", "minLength": 1, "title": "我的名字", "x-ui": {"widget": "text", "placeholder": "创造者姓名", "group": "basic"} },
+    "project_date": { "type": "string", "title": "完成时间", "x-ui": {"widget": "date", "group": "basic"} },
+    "project_type": { "type": "string", "minLength": 1, "title": "作品类型", "enum": ["AI游戏","AI智能体 Agent","AI网站","AI工具","AI应用","其他"], "x-ui": {"widget": "select", "group": "basic"} },
+    "inspiration_source": { "type": "array", "title": "我的创造灵感来源", "items": { "type": "string", "enum": ["真实问题","好奇想象","观察他人","兴趣热爱","模仿改进","跨界组合"] }, "uniqueItems": true, "x-ui": {"widget": "checkboxes", "group": "source", "descriptions": {"真实问题":"生活/学习中遇到不便","好奇想象":"把想象变成作品","观察他人":"帮助别人解决问题","兴趣热爱":"围绕兴趣创造","模仿改进":"参考并加入新想法","跨界组合":"不同领域结合"}} },
+    "inspiration_detail": { "type": "string", "title": "我的灵感来源（具体说明）", "x-ui": {"widget": "textarea", "placeholder": "简单描述你的灵感是怎么来的…", "group": "source"} },
+    "problem": { "type": "string", "minLength": 1, "title": "谁遇到了什么问题？", "x-ui": {"widget": "textarea", "placeholder": "格式：谁 + 遇到什么麻烦 + 需要什么帮助", "hint": "格式：谁 + 遇到什么麻烦 + 需要什么帮助", "group": "problem"} },
+    "why": { "type": "string", "title": "这个问题为什么值得解决？", "x-ui": {"widget": "textarea", "placeholder": "说明影响范围、发生频率或解决后的价值…", "group": "problem"} }
+  },
+  "x-ui": {
+    "groups": [
+      {"id":"basic","title":"一、项目基本信息","badge":"公共字段 · 三卡复用","columns":2},
+      {"id":"source","title":"二、我的创造灵感来源","badge":"可多选","columns":1},
+      {"id":"problem","title":"三、发现问题（为什么创造？）","columns":1}
+    ]
+  }
+}

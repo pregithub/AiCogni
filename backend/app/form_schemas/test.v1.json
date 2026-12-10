@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test.v1",
+  "title": "AI 测试卡（Demo Day）",
+  "type": "object",
+  "required": ["project_name", "one_thing", "final_result"],
+  "properties": {
+    "project_name": { "type": "string", "minLength": 1, "title": "作品名称", "x-ui": {"widget":"text","group":"basic"} },
+    "tester_name": { "type": "string", "title": "测试人", "x-ui": {"widget":"text","group":"basic"} },
+    "test_date": { "type": "string", "title": "测试时间", "x-ui": {"widget":"date","group":"basic"} },
+    "test_status": { "type": "string", "title": "当前状态", "enum": ["green","yellow","red"], "x-ui": {"widget":"select","group":"basic","options":[{"value":"green","label":"🟢 可以展示"},{"value":"yellow","label":"🟡 修完再展示"},{"value":"red","label":"🔴 暂停展示"}]} },
+
+    "helps_who": { "type":"string","title":"我的作品主要帮助用户","x-ui":{"widget":"textarea","group":"goal"} },
+    "one_thing": { "type":"string","minLength":1,"title":"用户最需要完成的一件事是","x-ui":{"widget":"text","group":"goal"} },
+
+    "core_check": { "type":"array","title":"核心功能检查","items":{"type":"string","enum":["作品可以正常打开","首页/开始页面可以正常使用","按钮可以正常点击","输入内容后可以正常提交","核心功能可以正常运行","操作完成后能得到正确结果","从开始到结束可以完整走通一次"]},"uniqueItems":true,"x-ui":{"widget":"checkboxes","group":"core"} },
+    "core_pass": { "type":"string","title":"核心功能是否通过？","enum":["通过","有问题","无法使用"],"x-ui":{"widget":"select","group":"core"} },
+    "core_issues": { "type":"string","title":"发现的问题","x-ui":{"widget":"textarea","group":"core"} },
+
+    "ux_check": { "type":"array","title":"用户操作检查","items":{"type":"string","enum":["看得懂这是做什么的","知道第一步点哪里","知道下一步怎么操作","不需要作者一直解释","操作过程中不会卡住","最后能够看到结果"]},"uniqueItems":true,"x-ui":{"widget":"checkboxes","group":"ux"} },
+    "ux_stuck": { "type":"string","title":"观察到用户卡住的地方","x-ui":{"widget":"textarea","group":"ux"} },
+
+    "abnormal_try": { "type":"array","title":"尝试过的操作","items":{"type":"string","enum":["空输入点击","超长输入","连续点击","返回重操作","奇怪输入","刷新重来"]},"uniqueItems":true,"x-ui":{"widget":"checkboxes","group":"abnormal"} },
+    "abnormal_seen": { "type":"array","title":"有没有出现","items":{"type":"string","enum":["页面卡死","按钮没反应","页面打不开","内容消失","明显报错","错误结果"]},"uniqueItems":true,"x-ui":{"widget":"checkboxes","group":"abnormal"} },
+    "abnormal_issues": { "type":"string","title":"异常问题记录","x-ui":{"widget":"textarea","group":"abnormal"} },
+
+    "precheck": { "type":"array","title":"展示前检查","items":{"type":"string","enum":["演示设备正常","网络正常","登录正常","账号API权限正常","演示数据准备好","完整跑通","无明显错别字","无严重Bug"]},"uniqueItems":true,"x-ui":{"widget":"checkboxes","group":"pre"} },
+
+    "final_result": { "type":"string","title":"测试结果","enum":["green","yellow","red"],"x-ui":{"widget":"radio","group":"result","options":[{"value":"green","label":"🟢 可以展示"},{"value":"yellow","label":"🟡 修完再展示"},{"value":"red","label":"🔴 暂停展示"}]} }
+  },
+  "x-ui": {
+    "groups": [
+      {"id":"basic","title":"基本信息","badge":"公共字段","columns":2},
+      {"id":"goal","title":"① 最重要的功能是什么？","columns":1},
+      {"id":"core","title":"② 核心功能测试","badge":"Checklist","columns":1},
+      {"id":"ux","title":"③ 用户操作测试","columns":1},
+      {"id":"abnormal","title":"④ 异常测试","columns":2},
+      {"id":"pre","title":"⑤ 展示前检查","columns":1},
+      {"id":"result","title":"测试结果","columns":1}
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "design.v1",
+  "title": "AI 设计卡（AI 创造说明书）",
+  "type": "object",
+  "required": ["project_name", "creator_name", "project_type", "one_liner", "feature1_name"],
+  "properties": {
+    "project_name": { "type": "string", "minLength": 1, "title": "项目名称", "x-ui": {"widget": "text", "group": "basic"} },
+    "creator_name": { "type": "string", "minLength": 1, "title": "创造者", "x-ui": {"widget": "text", "group": "basic"} },
+    "project_date": { "type": "string", "title": "完成时间", "x-ui": {"widget": "date", "group": "basic"} },
+    "project_type": { "type": "string", "minLength": 1, "title": "项目类型", "enum": ["AI游戏","AI智能体 Agent","AI网站","AI工具","AI应用","其他"], "x-ui": {"widget": "select", "group": "basic"} },
+
+    "one_liner": { "type": "string", "minLength": 1, "title": "一句话介绍我的作品", "x-ui": {"widget": "textarea", "group": "idea", "hint":"格式：我想创造一个____，帮助____解决____问题。", "placeholder":"我想创造一个……，帮助……解决……问题。"} },
+
+    "user_age": { "type": "string", "title": "用户年龄", "x-ui": {"widget": "text", "group": "user", "placeholder":"如：12-18岁 / 成年人"} },
+    "user_role": { "type": "string", "title": "用户身份", "x-ui": {"widget": "text", "group": "user", "placeholder":"如：学生 / 上班族 / 老师"} },
+    "user_scene": { "type": "string", "title": "使用场景", "x-ui": {"widget": "textarea", "group": "user", "placeholder":"用户在什么情况下会用到它？"} },
+
+    "feature1_name": { "type": "string", "minLength": 1, "title": "功能1 名称", "x-ui": {"widget":"text","group":"features","sub":"功能 1","required":true} },
+    "feature1_what": { "type": "string", "title": "功能1 它可以", "x-ui": {"widget":"textarea","group":"features","sub":"功能 1","placeholder":"这个功能做什么"} },
+    "feature1_how": { "type": "string", "title": "功能1 用户如何使用", "x-ui": {"widget":"textarea","group":"features","sub":"功能 1","placeholder":"用户怎么操作"} },
+    "feature2_name": { "type": "string", "title": "功能2 名称", "x-ui": {"widget":"text","group":"features","sub":"功能 2"} },
+    "feature2_what": { "type": "string", "title": "功能2 它可以", "x-ui": {"widget":"textarea","group":"features","sub":"功能 2","placeholder":"这个功能做什么"} },
+    "feature2_how": { "type": "string", "title": "功能2 用户如何使用", "x-ui": {"widget":"textarea","group":"features","sub":"功能 2","placeholder":"用户怎么操作"} },
+    "feature3_name": { "type": "string", "title": "功能3 名称（可选）", "x-ui": {"widget":"text","group":"features","sub":"功能 3（可选）"} },
+    "feature3_what": { "type": "string", "title": "功能3 它可以", "x-ui": {"widget":"textarea","group":"features","sub":"功能 3（可选）","placeholder":"这个功能做什么"} },
+    "feature3_how": { "type": "string", "title": "功能3 用户如何使用", "x-ui": {"widget":"textarea","group":"features","sub":"功能 3（可选）","placeholder":"用户怎么操作"} },
+
+    "ai_capability": { "type":"array","title":"我的作品使用了哪些AI能力？","items":{"type":"string","enum":["AI聊天对话","AI内容生成","AI图片生成","AI语音识别","AI视觉识别","AI分析判断","AI自动规划","AI角色互动","AI自动执行任务"]},"uniqueItems":true,"x-ui":{"widget":"checkboxes","group":"ai"} },
+    "ai_name": { "type":"string","title":"AI 角色名（可选）","x-ui":{"widget":"text","group":"ai","placeholder":"如：小 Cogni"} },
+    "ai_role": { "type":"string","title":"AI 身份","x-ui":{"widget":"text","group":"ai","placeholder":"如：学习助手 / 游戏导师"} },
+    "ai_does": { "type":"string","title":"AI 会做什么","x-ui":{"widget":"textarea","group":"ai","placeholder":"描述 AI 的职责与行为"} },
+
+    "flow_input": { "type":"string","title":"用户输入","x-ui":{"widget":"textarea","group":"flow","placeholder":"用户需要提供什么？"} },
+    "flow_ai": { "type":"string","title":"AI 处理","x-ui":{"widget":"textarea","group":"flow","placeholder":"AI 需要完成什么？"} },
+    "flow_output": { "type":"string","title":"输出结果","x-ui":{"widget":"textarea","group":"flow","placeholder":"用户最终得到什么？"} },
+
+    "game_goal": { "type":"string","title":"游戏目标","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","equals":"AI游戏"}} },
+    "game_rules": { "type":"string","title":"游戏规则","x-ui":{"widget":"textarea","group":"spec","showIf":{"field":"project_type","equals":"AI游戏"}} },
+    "game_player": { "type":"string","title":"玩家角色","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","equals":"AI游戏"}} },
+    "game_ai": { "type":"string","title":"AI 角色","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","equals":"AI游戏"}} },
+
+    "agent_name": { "type":"string","title":"智能体名称","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","equals":"AI智能体 Agent"}} },
+    "agent_task": { "type":"string","title":"核心任务","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","equals":"AI智能体 Agent"}} },
+    "agent_steps": { "type":"string","title":"工作步骤","x-ui":{"widget":"textarea","group":"spec","placeholder":"1. …\n2. …\n3. …","showIf":{"field":"project_type","equals":"AI智能体 Agent"}} },
+
+    "page_home": { "type":"string","title":"页面：首页","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","in":["AI网站","AI工具","AI应用","其他"]}} },
+    "page_feature": { "type":"string","title":"页面：功能页","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","in":["AI网站","AI工具","AI应用","其他"]}} },
+    "page_result": { "type":"string","title":"页面：结果页","x-ui":{"widget":"text","group":"spec","showIf":{"field":"project_type","in":["AI网站","AI工具","AI应用","其他"]}} },
+
+    "style": { "type":"array","title":"作品风格","items":{"type":"string","enum":["科技未来","简洁高级","可爱童趣","游戏风格","商业产品风格"]},"uniqueItems":true,"x-ui":{"widget":"checkboxes","group":"visual"} },
+    "color_pref": { "type":"string","title":"颜色偏好","x-ui":{"widget":"text","group":"visual","placeholder":"如：蓝白 / 深色系"} },
+    "style_ref": { "type":"string","title":"参考风格","x-ui":{"widget":"text","group":"visual","placeholder":"参考产品/网站/截图链接"} },
+
+    "ai_prompt": { "type":"string","title":"给 AI 的创造指令","x-ui":{"widget":"textarea","group":"prompt","placeholder":"请根据以上AI创造说明书，帮助我创造一个完整的____作品..."} }
+  },
+  "x-ui": {
+    "groups": [
+      {"id":"basic","title":"一、项目基本信息","badge":"公共字段","columns":2},
+      {"id":"idea","title":"二、我的创造想法","columns":1},
+      {"id":"user","title":"三、我的用户","columns":2},
+      {"id":"features","title":"四、核心功能设计","badge":"最多 3 个","columns":1},
+      {"id":"ai","title":"五、AI 能力设计","columns":2},
+      {"id":"flow","title":"六、用户使用流程","columns":2},
+      {"id":"spec","title":"七、专项设计","badge":"按作品类型显示","columns":2},
+      {"id":"visual","title":"八、视觉风格要求","columns":2},
+      {"id":"prompt","title":"九、给 AI 的创造指令","columns":1}
+    ]
+  }
+}
