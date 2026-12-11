@@ -48,3 +48,32 @@ class SubmitIn(BaseModel):
 class ProjectBundleOut(BaseModel):
     project: ProjectOut
     submissions: dict[str, Optional[SubmissionOut]]
+
+class RegisterIn(BaseModel):
+    username: str
+    password: str
+    email: str = ""
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+class AuthOut(BaseModel):
+    token: str
+    user: dict
+
+class MeOut(BaseModel):
+    user: dict
+
+class AdminUserUpdate(BaseModel):
+    role: Optional[str] = None
+    email: Optional[str] = None
+    password: Optional[str] = None
+
+class AdminUserOut(BaseModel):
+    id: str
+    username: str
+    email: str = ""
+    role: str
+    created_at: Optional[datetime] = None
+    project_count: int = 0

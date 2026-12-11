@@ -1,0 +1,17 @@
+{
+  "name": "aicogni-workers",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create aicogni",
+    "db:migrate": "wrangler d1 execute aicogni --local --file=./schema.sql"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0"
+  },
+  "devDependencies": {
+    "wrangler": "^3.93.0"
+  }
+}

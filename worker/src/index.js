@@ -1,5 +1,10 @@
 import { STAGES, STAGE_VERSION, loadSchema, validatePayload, getPromptVersion } from "./schemas"
 import { polishPayload, buildBaiduPrompt } from "./polish"
+import {
+  hashPassword, verifyPassword, getUserByToken, extractToken,
+  createSession, destroySession, destroyUserSessions, rowToUser,
+  countUsers, validateUsername, validatePassword,
+} from "./auth"
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -138,6 +143,152 @@ async function handleApi(request, env, ctx, url) {
   if (method === "OPTIONS") return new Response(null, { headers: CORS })
   if (parts[0] === "health") return json({ ok: true })
 
+  // ---- Auth ----
+  if (parts[0] === "auth") {
+    const token = extractToken(request)
+    const currentUser = await getUserByToken(env, token)
+
+    // POST /api/auth/register
+    if (parts[1] === "register" && method === "POST") {
+      let body = {}
+      try { body = await request.json() } catch {}
+      const username = String(body?.username || "").trim()
+      const password = String(body?.password || "")
+      const email = String(body?.email || "").trim()
+      const uErr = validateUsername(username)
+      if (uErr) return err(400, uErr)
+      const pErr = validatePassword(password)
+      if (pErr) return err(400, pErr)
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first()
+      if (existing) return err(409, "用户名已存在")
+      const id = uid()
+      const ts = now()
+      const role = (await countUsers(env)) === 0 ? "admin" : "user"
+      const pwHash = await hashPassword(password)
+      await env.DB.prepare(
+        "INSERT INTO users (id, username, email, password_hash, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(id, username, email, pwHash, role, ts, ts).run()
+      const sessionToken = await createSession(env, id)
+      const user = rowToUser(await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first())
+      return json({ token: sessionToken, user }, 201)
+    }
+
+    // POST /api/auth/login
+    if (parts[1] === "login" && method === "POST") {
+      let body = {}
+      try { body = await request.json() } catch {}
+      const username = String(body?.username || "").trim()
+      const password = String(body?.password || "")
+      if (!username || !password) return err(400, "请输入用户名和密码")
+      const row = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(username).first()
+      if (!row || !(await verifyPassword(password, row.password_hash))) {
+        return err(401, "用户名或密码错误")
+      }
+      const sessionToken = await createSession(env, row.id)
+      return json({ token: sessionToken, user: rowToUser(row) })
+    }
+
+    // POST /api/auth/logout
+    if (parts[1] === "logout" && method === "POST") {
+      if (!token) return err(401, "未登录")
+      await destroySession(env, token)
+      return json({ ok: true })
+    }
+
+    // GET /api/auth/me
+    if (parts[1] === "me" && method === "GET") {
+      if (!currentUser) return err(401, "未登录")
+      return json({ user: currentUser })
+    }
+
+    return err(404, "Not found")
+  }
+
+  // ---- Admin ----
+  if (parts[0] === "admin") {
+    const token = extractToken(request)
+    const currentUser = await getUserByToken(env, token)
+    if (!currentUser) return err(401, "未登录")
+    if (currentUser.role !== "admin") return err(403, "需要管理员权限")
+
+    // GET /api/admin/stats
+    if (parts[1] === "stats" && method === "GET") {
+      const users = await env.DB.prepare("SELECT COUNT(*) AS c FROM users").first()
+      const projects = await env.DB.prepare("SELECT COUNT(*) AS c FROM projects").first()
+      const submissions = await env.DB.prepare("SELECT COUNT(*) AS c FROM submissions").first()
+      const submitted = await env.DB.prepare("SELECT COUNT(*) AS c FROM submissions WHERE status = 'submitted'").first()
+      return json({
+        users: users?.c ?? 0,
+        projects: projects?.c ?? 0,
+        submissions: submissions?.c ?? 0,
+        submitted: submitted?.c ?? 0,
+      })
+    }
+
+    // GET /api/admin/users
+    if (parts[1] === "users" && parts.length === 2 && method === "GET") {
+      const rows = await env.DB.prepare(
+        `SELECT u.id, u.username, u.email, u.role, u.created_at,
+                (SELECT COUNT(*) FROM projects p WHERE p.user_id = u.id) AS project_count
+         FROM users u ORDER BY u.created_at ASC`
+      ).all()
+      return json({ users: (rows.results || []).map(r => ({
+        id: r.id,
+        username: r.username,
+        email: r.email || "",
+        role: r.role,
+        created_at: r.created_at,
+        project_count: r.project_count ?? 0,
+      })) })
+    }
+
+    // PATCH /api/admin/users/:id
+    if (parts[1] === "users" && parts[2] && method === "PATCH") {
+      const targetId = parts[2]
+      const target = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(targetId).first()
+      if (!target) return err(404, "用户不存在")
+      let body = {}
+      try { body = await request.json() } catch {}
+
+      if (body?.role !== undefined) {
+        if (!["admin", "user"].includes(body.role)) return err(400, "无效角色")
+        if (targetId === currentUser.id && body.role !== "admin") {
+          return err(400, "不能取消自己的管理员权限")
+        }
+        await env.DB.prepare("UPDATE users SET role = ?, updated_at = ? WHERE id = ?")
+          .bind(body.role, now(), targetId).run()
+      }
+      if (body?.email !== undefined) {
+        await env.DB.prepare("UPDATE users SET email = ?, updated_at = ? WHERE id = ?")
+          .bind(String(body.email || "").trim(), now(), targetId).run()
+      }
+      if (body?.password) {
+        const pErr = validatePassword(body.password)
+        if (pErr) return err(400, pErr)
+        const pwHash = await hashPassword(String(body.password))
+        await env.DB.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+          .bind(pwHash, now(), targetId).run()
+        await destroyUserSessions(env, targetId)
+      }
+      const updated = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(targetId).first()
+      return json({ user: rowToUser(updated) })
+    }
+
+    // DELETE /api/admin/users/:id
+    if (parts[1] === "users" && parts[2] && method === "DELETE") {
+      const targetId = parts[2]
+      if (targetId === currentUser.id) return err(400, "不能删除自己")
+      const target = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(targetId).first()
+      if (!target) return err(404, "用户不存在")
+      await destroyUserSessions(env, targetId)
+      await env.DB.prepare("UPDATE projects SET user_id = NULL WHERE user_id = ?").bind(targetId).run()
+      await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(targetId).run()
+      return json({ ok: true })
+    }
+
+    return err(404, "Not found")
+  }
+
   // GET /api/forms/:stage/schema
   if (parts[0] === "forms" && parts[1] && parts[2] === "schema" && method === "GET") {
     if (!STAGES.includes(parts[1])) return err(404, "Unknown stage")
@@ -150,8 +301,11 @@ async function handleApi(request, env, ctx, url) {
     try { body = await request.json() } catch {}
     const id = uid()
     const ts = now()
-    await env.DB.prepare("INSERT INTO projects (id, name, owner, project_type, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(id, body?.name || "", body?.owner || "", body?.project_type || "", ts).run()
+    const token = extractToken(request)
+    const currentUser = await getUserByToken(env, token)
+    const userId = currentUser?.id || null
+    await env.DB.prepare("INSERT INTO projects (id, name, owner, project_type, created_at, user_id) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, body?.name || "", body?.owner || "", body?.project_type || "", ts, userId).run()
     for (const stage of STAGES) await ensureSubmission(env, id, stage)
     return json(rowToProject(await getProjectRow(env, id)))
   }

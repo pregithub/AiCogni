@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理员后台 - AiCogni</title>
+  <link rel="stylesheet" href="/assets/index.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; min-height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@18.3.1",
+      "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+      "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+      "@tanstack/react-query": "https://esm.sh/@tanstack/react-query@5.66.0"
+    }
+  }
+  </script>
+  <script type="module">
+    import React, { useState, useEffect } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+    const qc = new QueryClient();
+    const API = '/api';
+
+    function getToken() {
+      return localStorage.getItem('aicogni_token') || '';
+    }
+
+    function setToken(token) {
+      if (token) localStorage.setItem('aicogni_token', token);
+      else localStorage.removeItem('aicogni_token');
+    }
+
+    async function req(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      const token = getToken();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(API + path, { ...opts, headers });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null } catch { data = text }
+      if (!res.ok) {
+        const msg = data?.detail || data?.message || res.statusText;
+        throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      }
+      return data;
+    }
+
+    const api = {
+      me: () => req('/auth/me'),
+      adminStats: () => req('/admin/stats'),
+      adminUsers: () => req('/admin/users'),
+      adminSubmissions: () => req('/admin/submissions'),
+      adminDeleteUser: (id) => req(`/admin/users/${id}`, { method: 'DELETE' }),
+      adminDeleteSubmission: (id) => req(`/admin/submissions/${id}`, { method: 'DELETE' }),
+      logout: () => req('/auth/logout', { method: 'POST' }),
+    };
+
+    function PromptManager() {
+      const [submissions, setSubmissions] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [selectedSub, setSelectedSub] = useState(null);
+      const [filter, setFilter] = useState('all');
+      const [search, setSearch] = useState('');
+
+      useEffect(() => { loadSubmissions(); }, []);
+
+      async function loadSubmissions() {
+        try {
+          const data = await api.adminSubmissions();
+          setSubmissions(data.submissions || []);
+        } catch (e) { console.error(e); }
+        finally { setLoading(false); }
+      }
+
+      async function deleteSubmission(id) {
+        if (!confirm('确定删除此提交？')) return;
+        try {
+          await api.adminDeleteSubmission(id);
+          loadSubmissions();
+        } catch (e) { alert('删除失败'); }
+      }
+
+      const filtered = submissions.filter(s => {
+        if (filter !== 'all' && s.status !== filter) return false;
+        if (search) {
+          const content = JSON.stringify(s.payload_raw || {}).toLowerCase();
+          return content.includes(search.toLowerCase()) || (s.project_name || '').toLowerCase().includes(search.toLowerCase());
+        }
+        return true;
+      });
+
+      const getStageName = (stage) => ({ inspiration: 'AI灵感卡', design: 'AI设计卡', test: 'AI测试卡', roadshow: 'AI路演卡' }[stage] || stage);
+      const formatDate = (d) => d ? new Date(d).toLocaleString('zh-CN') : '-';
+
+      if (loading) return React.createElement('div', { className: 'admin-loading' }, '加载中...');
+
+      return React.createElement('div', { className: 'prompt-manager' },
+        React.createElement('div', { className: 'pm-header' },
+          React.createElement('h2', null, '提示词管理'),
+          React.createElement('button', { onClick: loadSubmissions, className: 'secondary small' }, '刷新')
+        ),
+        React.createElement('div', { className: 'pm-filters' },
+          React.createElement('input', { type: 'text', placeholder: '搜索...', value: search, onChange: e => setSearch(e.target.value), className: 'pm-search' }),
+          React.createElement('select', { value: filter, onChange: e => setFilter(e.target.value) },
+            React.createElement('option', { value: 'all' }, '全部'),
+            React.createElement('option', { value: 'submitted' }, '已提交'),
+            React.createElement('option', { value: 'draft' }, '草稿')
+          ),
+          React.createElement('span', { className: 'pm-count' }, `共 ${filtered.length} 条`)
+        ),
+        React.createElement('div', { className: 'pm-list' },
+          React.createElement('table', null,
+            React.createElement('thead', null,
+              React.createElement('tr', null,
+                React.createElement('th', null, 'ID'),
+                React.createElement('th', null, '项目'),
+                React.createElement('th', null, '阶段'),
+                React.createElement('th', null, '状态'),
+                React.createElement('th', null, '时间'),
+                React.createElement('th', null, '操作')
+              )
+            ),
+            React.createElement('tbody', null,
+              filtered.map(sub => 
+                React.createElement('tr', { key: sub.id },
+                  React.createElement('td', { className: 'pm-id' }, sub.id?.slice(0, 8)),
+                  React.createElement('td', null, sub.project_name || '-'),
+                  React.createElement('td', null, getStageName(sub.stage)),
+                  React.createElement('td', null, React.createElement('span', { className: `status-badge ${sub.status}` }, sub.status === 'submitted' ? '已提交' : '草稿')),
+                  React.createElement('td', null, formatDate(sub.submitted_at)),
+                  React.createElement('td', null, 
+                    React.createElement('button', { onClick: () => setSelectedSub(sub), className: 'btn-small' }, '查看'),
+                    ' ',
+                    React.createElement('button', { onClick: () => deleteSubmission(sub.id), className: 'btn-small btn-danger' }, '删除')
+                  )
+                )
+              )
+            )
+          )
+        ),
+        selectedSub && React.createElement('div', { className: 'modal-overlay', onClick: () => setSelectedSub(null) },
+          React.createElement('div', { className: 'modal pm-modal', onClick: e => e.stopPropagation() },
+            React.createElement('div', { className: 'modal-header' },
+              React.createElement('h2', null, '提示词详情'),
+              React.createElement('button', { onClick: () => setSelectedSub(null), className: 'close-btn' }, '×')
+            ),
+            React.createElement('div', { className: 'modal-body' },
+              React.createElement('div', { className: 'pm-detail-row' },
+                React.createElement('span', { className: 'label' }, '项目:'),
+                React.createElement('span', { className: 'value' }, selectedSub.project_name || '-')
+              ),
+              React.createElement('div', { className: 'pm-detail-row' },
+                React.createElement('span', { className: 'label' }, '阶段:'),
+                React.createElement('span', { className: 'value' }, getStageName(selectedSub.stage))
+              ),
+              React.createElement('div', { className: 'pm-section' },
+                React.createElement('h3', null, '提示词内容'),
+                React.createElement('pre', { className: 'pm-code' }, JSON.stringify(selectedSub.payload_raw, null, 2))
+              ),
+              selectedSub.polished_prompt && React.createElement('div', { className: 'pm-section' },
+                React.createElement('h3', null, '润色后提示词'),
+                React.createElement('pre', { className: 'pm-code polished' }, selectedSub.polished_prompt)
+              )
+            )
+          )
+        )
+      );
+    }
+
+    function AdminDashboard() {
+      const [user, setUser] = useState(null);
+      const [stats, setStats] = useState(null);
+      const [users, setUsers] = useState([]);
+      const [activeTab, setActiveTab] = useState('prompts');
+      const [loading, setLoading] = useState(true);
+
+      useEffect(() => { loadData(); }, []);
+
+      async function loadData() {
+        try {
+          const [meData, statsData, usersData] = await Promise.all([
+            api.me(), api.adminStats(), api.adminUsers()
+          ]);
+          setUser(meData.user);
+          setStats(statsData);
+          setUsers(usersData.users || []);
+        } catch (e) { console.error(e); }
+        finally { setLoading(false); }
+      }
+
+      async function handleDeleteUser(userId) {
+        if (!confirm('确定删除该用户？')) return;
+        try { await api.adminDeleteUser(userId); loadData(); }
+        catch (e) { alert('删除失败'); }
+      }
+
+      const handleLogout = () => {
+        localStorage.removeItem('aicogni_token');
+        window.location.href = '/';
+      };
+
+      if (loading) return React.createElement('div', { className: 'admin-loading' }, '加载中...');
+      if (user?.role !== 'admin') return React.createElement('div', { className: 'admin-error' }, React.createElement('h2', null, '需要管理员权限'));
+
+      return React.createElement('div', { className: 'admin-dashboard' },
+        React.createElement('header', { className: 'admin-header' },
+          React.createElement('div', null, React.createElement('h1', null, '管理员后台')),
+          React.createElement('div', { className: 'admin-user' },
+            React.createElement('span', null, `${user?.username} (管理员)`),
+            React.createElement('button', { onClick: handleLogout, className: 'secondary small' }, '登出')
+          )
+        ),
+        React.createElement('div', { className: 'admin-stats' },
+          React.createElement('div', { className: 'stat-card' }, React.createElement('div', { className: 'stat-label' }, '用户数'), React.createElement('div', { className: 'stat-value' }, stats?.users || 0)),
+          React.createElement('div', { className: 'stat-card' }, React.createElement('div', { className: 'stat-label' }, '项目数'), React.createElement('div', { className: 'stat-value' }, stats?.projects || 0)),
+          React.createElement('div', { className: 'stat-card' }, React.createElement('div', { className: 'stat-label' }, '提交数'), React.createElement('div', { className: 'stat-value' }, stats?.submissions || 0))
+        ),
+        React.createElement('div', { className: 'admin-tabs' },
+          React.createElement('button', { className: activeTab === 'prompts' ? 'active' : '', onClick: () => setActiveTab('prompts') }, '提示词管理'),
+          React.createElement('button', { className: activeTab === 'users' ? 'active' : '', onClick: () => setActiveTab('users') }, '用户管理')
+        ),
+        React.createElement('div', { className: 'admin-content' },
+          activeTab === 'prompts' && React.createElement(PromptManager),
+          activeTab === 'users' && React.createElement('div', { className: 'users-list' },
+            React.createElement('table', null,
+              React.createElement('thead', null,
+                React.createElement('tr', null, React.createElement('th', null, '用户名'), React.createElement('th', null, '邮箱'), React.createElement('th', null, '角色'), React.createElement('th', null, '项目数'), React.createElement('th', null, '操作'))
+              ),
+              React.createElement('tbody', null,
+                users.map(u => React.createElement('tr', { key: u.id },
+                  React.createElement('td', null, u.username),
+                  React.createElement('td', null, u.email || '-'),
+                  React.createElement('td', null, React.createElement('span', { className: `role-badge ${u.role}` }, u.role === 'admin' ? '管理员' : '用户')),
+                  React.createElement('td', null, u.project_count),
+                  React.createElement('td', null, u.role !== 'admin' && React.createElement('button', { onClick: () => handleDeleteUser(u.id), className: 'btn-small btn-danger' }, '删除'))
+                ))
+              )
+            )
+          )
+        )
+      );
+    }
+
+    createRoot(document.getElementById('root')).render(
+      React.createElement(QueryClientProvider, { client: qc },
+        React.createElement(AdminDashboard)
+      )
+    );
+  </script>
+</body>
+</html>
+<style>
+.admin-loading,.admin-error{padding:2rem;text-align:center}
+.admin-dashboard{min-height:100vh;background:#f5f5f5}
+.admin-header{display:flex;justify-content:space-between;align-items:center;padding:1rem 2rem;background:#333;color:#fff}
+.admin-header h1{font-size:1.25rem;margin:0}
+.admin-user{display:flex;align-items:center;gap:1rem}
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;padding:2rem;max-width:900px;margin:0 auto}
+.stat-card{background:#fff;padding:1.5rem;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.1);text-align:center}
+.stat-label{color:#666;font-size:.875rem}
+.stat-value{font-size:2rem;font-weight:700;color:#333;margin-top:.5rem}
+.admin-tabs{display:flex;gap:.5rem;padding:0 2rem;max-width:900px;margin:0 auto}
+.admin-tabs button{padding:.75rem 1.5rem;border:1px solid #ddd;background:#fff;cursor:pointer;border-radius:4px 4px 0 0}
+.admin-tabs button.active{background:#0066ff;color:#fff;border-color:#0066ff}
+.admin-content{background:#fff;margin:0 2rem 2rem;padding:1.5rem;border-radius:0 8px 8px;box-shadow:0 2px 4px rgba(0,0,0,.1);max-width:900px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.75rem;text-align:left;border-bottom:1px solid #eee}
+th{font-weight:600;color:#666;background:#f9f9f9}
+.status-badge{padding:.25rem .5rem;border-radius:4px;font-size:.75rem}
+.status-badge.submitted{background:#d4edda;color:#155724}
+.status-badge.draft{background:#fff3cd;color:#856404}
+.role-badge{padding:.25rem .5rem;border-radius:4px;font-size:.75rem}
+.role-badge.admin{background:#0066ff;color:#fff}
+.role-badge.user{background:#e9ecef;color:#495057}
+.btn-small{padding:.375rem .75rem;font-size:.875rem;border:none;border-radius:4px;cursor:pointer;background:#0066ff;color:#fff}
+.btn-small.btn-danger{background:#dc3545}
+.prompt-manager{padding:1rem}
+.pm-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.pm-filters{display:flex;gap:1rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+.pm-search{flex:1;min-width:200px;padding:.5rem;border:1px solid #ddd;border-radius:4px}
+.pm-count{color:#666;font-size:.875rem}
+.pm-list{background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.1)}
+.pm-id{font-family:monospace;font-size:.75rem;color:#666}
+.pm-detail-row{display:flex;padding:.5rem 0;border-bottom:1px solid #eee}
+.pm-detail-row .label{font-weight:600;min-width:100px;color:#666}
+.pm-section{margin-top:1rem}
+.pm-section h3{font-size:1rem;margin-bottom:.5rem;color:#333}
+.pm-code{background:#f5f5f5;padding:1rem;border-radius:4px;overflow-x:auto;font-size:.75rem;max-height:300px;overflow-y:auto}
+.pm-code.polished{background:#e8f4ff}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000}
+.modal{background:#fff;border-radius:8px;width:90%;max-width:700px;max-height:80vh;overflow:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;border-bottom:1px solid #eee}
+.modal-header h2{margin:0;font-size:1.25rem}
+.close-btn{background:0;border:none;font-size:1.5rem;cursor:pointer;color:#666}
+.modal-body{padding:1.5rem}
+.secondary{padding:.5rem 1rem;border:1px solid #ddd;background:#fff;border-radius:4px;cursor:pointer}
+.secondary.small{padding:.375rem .75rem;font-size:.875rem}
+</style>

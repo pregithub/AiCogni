@@ -2,17 +2,24 @@ import os
 from datetime import datetime
 from typing import Any
 
-from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks
+from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_db, SessionLocal
-from .models import Project, Submission
+from .models import Project, Submission, User, Session as SessionModel
 from .schemas import (
-    ProjectCreate, ProjectOut, SubmissionOut, DraftIn, SubmitIn, ProjectBundleOut
+    ProjectCreate, ProjectOut, SubmissionOut, DraftIn, SubmitIn, ProjectBundleOut,
+    RegisterIn, LoginIn, AuthOut, MeOut, AdminUserUpdate, AdminUserOut,
 )
 from .schema_store import load_schema, validate_payload, STAGES, STAGE_VERSION, get_prompt_version
 from .llm import polish_payload, build_baidu_prompt
+from .auth import (
+    hash_password, verify_password, validate_username, validate_password,
+    create_session, destroy_session, destroy_user_sessions,
+    get_current_user, get_current_user_optional, get_current_user_optional_dep,
+    require_admin, user_to_out,
+)
 
 Base.metadata.create_all(bind=engine)
 
@@ -101,6 +108,145 @@ def health():
     return {"ok": True}
 
 
+# ---- Auth ----
+
+@app.post("/api/auth/register", response_model=AuthOut, status_code=201)
+def register(data: RegisterIn, db: Session = Depends(get_db)):
+    username = data.username.strip()
+    u_err = validate_username(username)
+    if u_err:
+        raise HTTPException(400, u_err)
+    p_err = validate_password(data.password)
+    if p_err:
+        raise HTTPException(400, p_err)
+    existing = db.query(User).filter(User.username == username).first()
+    if existing:
+        raise HTTPException(409, "用户名已存在")
+    role = "admin" if db.query(User).count() == 0 else "user"
+    user = User(
+        username=username,
+        email=data.email.strip(),
+        password_hash=hash_password(data.password),
+        role=role,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    token = create_session(db, user.id)
+    return {"token": token, "user": user_to_out(user)}
+
+
+@app.post("/api/auth/login", response_model=AuthOut)
+def login(data: LoginIn, db: Session = Depends(get_db)):
+    if not data.username or not data.password:
+        raise HTTPException(400, "请输入用户名和密码")
+    user = db.query(User).filter(User.username == data.username.strip()).first()
+    if not user or not verify_password(data.password, user.password_hash):
+        raise HTTPException(401, "用户名或密码错误")
+    token = create_session(db, user.id)
+    return {"token": token, "user": user_to_out(user)}
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, db: Session = Depends(get_db)):
+    from .auth import extract_token
+    token = extract_token(request)
+    if not token:
+        raise HTTPException(401, "未登录")
+    destroy_session(db, token)
+    return {"ok": True}
+
+
+@app.get("/api/auth/me", response_model=MeOut)
+def me(user: User = Depends(get_current_user)):
+    return {"user": user_to_out(user)}
+
+
+# ---- Admin ----
+
+@app.get("/api/admin/stats")
+def admin_stats(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+    return {
+        "users": db.query(User).count(),
+        "projects": db.query(Project).count(),
+        "submissions": db.query(Submission).count(),
+        "submitted": db.query(Submission).filter(Submission.status == "submitted").count(),
+    }
+
+
+@app.get("/api/admin/users")
+def admin_list_users(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+    users = db.query(User).order_by(User.created_at.asc()).all()
+    out = []
+    for u in users:
+        item = user_to_out(u)
+        item["project_count"] = db.query(Project).filter(Project.user_id == u.id).count()
+        out.append(item)
+    return {"users": out}
+
+
+@app.patch("/api/admin/users/{user_id}")
+def admin_update_user(
+    user_id: str,
+    data: AdminUserUpdate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(404, "用户不存在")
+    if data.role is not None:
+        if data.role not in ("admin", "user"):
+            raise HTTPException(400, "无效角色")
+        if target.id == admin.id and data.role != "admin":
+            raise HTTPException(400, "不能取消自己的管理员权限")
+        target.role = data.role
+    if data.email is not None:
+        target.email = data.email.strip()
+    if data.password:
+        p_err = validate_password(data.password)
+        if p_err:
+            raise HTTPException(400, p_err)
+        target.password_hash = hash_password(data.password)
+        destroy_user_sessions(db, target.id)
+    db.commit()
+    db.refresh(target)
+    return {"user": user_to_out(target)}
+
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(
+    user_id: str,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    if user_id == admin.id:
+        raise HTTPException(400, "不能删除自己")
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(404, "用户不存在")
+    destroy_user_sessions(db, target.id)
+    db.query(Project).filter(Project.user_id == user_id).update({"user_id": None})
+    db.delete(target)
+    db.commit()
+    return {"ok": True}
+
+
+
+
+@app.delete("/api/admin/submissions/{submission_id}")
+def admin_delete_submission(
+    submission_id: str,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    target = db.query(Submission).filter(Submission.id == submission_id).first()
+    if not target:
+        raise HTTPException(404, "提交不存在")
+    db.delete(target)
+    db.commit()
+    return {"ok": True}
+
 @app.get("/api/forms/{stage}/schema")
 def get_form_schema(stage: str):
     if stage not in STAGES:
@@ -109,8 +255,10 @@ def get_form_schema(stage: str):
 
 
 @app.post("/api/projects", response_model=ProjectOut)
-def create_project(data: ProjectCreate, db: Session = Depends(get_db)):
-    p = Project(name=data.name, owner=data.owner, project_type=data.project_type)
+def create_project(data: ProjectCreate, request: Request, db: Session = Depends(get_db)):
+    from .auth import get_current_user_optional
+    user = get_current_user_optional(request, db)
+    p = Project(name=data.name, owner=data.owner, project_type=data.project_type, user_id=user.id if user else None)
     db.add(p)
     db.commit()
     db.refresh(p)

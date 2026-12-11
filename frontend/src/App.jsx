@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { useAuth } from './auth'
+import Login from './components/auth/Login'
+import Register from './components/auth/Register'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
 import SchemaForm from './components/SchemaForm'
@@ -115,6 +118,11 @@ function pickShared(payload) {
 }
 
 export default function App() {
+  // Auth - must be first hook
+  const { user, login, logout, loading } = useAuth()
+  const [showAuth, setShowAuth] = useState(null)
+
+  // Rest of hooks  
   const qc = useQueryClient()
   const [projectId, setProjectId] = useState(() => localStorage.getItem('aicogni_project_id') || '')
   const [step, setStep] = useState(0)
@@ -124,6 +132,13 @@ export default function App() {
   const [formKey, setFormKey] = useState(0)
 
   const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 1800) }
+
+  // Auth check - runs after loading
+  useEffect(() => {
+    if (!loading && !user) {
+      setShowAuth('login')
+    }
+  }, [loading, user])
 
   // create project if missing
   useEffect(() => {
@@ -261,9 +276,27 @@ export default function App() {
     failed: ['err','失败'],
   }[polishStatus] || ['muted-status', polishStatus]
 
+  // Conditional rendering - AFTER all hooks
+  if (loading) {
+    return <div className="loading">加载中...</div>
+  }
+  
+  if (showAuth === 'login') {
+    return <Login onLogin={(u) => { login(u); setShowAuth(null) }} onSwitchToRegister={() => setShowAuth('register')} />
+  }
+  
+  if (showAuth === 'register') {
+    return <Register onLogin={(u) => { login(u); setShowAuth(null) }} onSwitchToLogin={() => setShowAuth('login')} />
+  }
+
+  // Authenticated - show main app
   return (
     <div className="app">
       <header className="top">
+        <div className="auth-header">
+          <span>{user?.username}</span>
+          <button onClick={logout} className="secondary small">登出</button>
+        </div>
         <div className="brand">AiCogni <span>AI 作品提交表单</span></div>
         <p className="sub">灵感 → 设计 → 测试 → 路演四阶段提交；提交后自动生成可复制到百度秒答的润色提示词。</p>
         <div className="stepper">
