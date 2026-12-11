@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
 import SchemaForm from './components/SchemaForm'
-import DiffView from './components/DiffView'
 
 const STAGES = ['inspiration', 'design', 'test', 'roadshow']
 const STAGE_META = {
@@ -231,11 +230,6 @@ export default function App() {
     mutationFn: (id) => api.retryPolish(id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['project', projectId] }); showToast('已触发重试生成') },
   })
-  const acceptMut = useMutation({
-    mutationFn: (id) => api.acceptPolish(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['project', projectId] }); showToast('已采纳润色结果') },
-    onError: (e) => showToast('采纳失败: ' + e.message)
-  })
 
   function onSaveDraft(payload) {
     const nextShared = { ...shared, ...pickShared(payload) }
@@ -323,7 +317,6 @@ export default function App() {
             <div className="meta-row"><span className="meta-k">当前阶段</span><span className="meta-v">{STAGE_META[stage].name}</span></div>
             <div className="meta-row"><span className="meta-k">提交</span><span className="meta-v"><span className={`status ${sub?.status==='submitted'?'ok':'draft'}`}><span className="dot"></span>{sub?.status==='submitted'?'已提交':'未提交'}</span></span></div>
             <div className="meta-row"><span className="meta-k">提示词生成</span><span className="meta-v"><span className={`status ${polishBadge[0]}`}><span className="dot"></span>{polishBadge[1]}</span></span></div>
-            <div className="meta-row"><span className="meta-k">项目 ID</span><span className="meta-v mono">{projectId || '...'}</span></div>
             {sub?.polish_error && <div className="err-box small"><b>润色失败（已保留原文）</b><div>{sub.polish_error}</div></div>}
             <div className="btns mt-10">
               <button className="secondary small" type="button" disabled={!sub?.id || polishStatus==='pending'} onClick={()=>retryMut.mutate(sub.id)}>重试生成</button>
@@ -344,29 +337,6 @@ export default function App() {
             </div>
           </div>
 
-          <div className="panel">
-            <h2 className="panel-title side-title">字段差异（可选查看）</h2>
-            {polishStatus==='done' && schema ? (
-              <>
-                <div className="muted mb-8">以下为字段级润色差异（原文不会自动覆盖）。</div>
-                <DiffView schema={schema} raw={sub?.payload_raw||{}} polished={sub?.payload_polished||{}} />
-                <div className="btns mt-10">
-                  <button className="secondary small" type="button" disabled={polishStatus!=='done'} onClick={()=>acceptMut.mutate(sub.id)}>采纳字段润色</button>
-                </div>
-              </>
-            ) : <div className="muted">提交并完成润色后显示。</div>}
-          </div>
-
-          <div className="panel">
-            <h2 className="panel-title side-title">说明</h2>
-            <div className="note">
-              <b>本地 MVP</b><br/>
-              · 前端：React + TanStack Query + React Hook Form<br/>
-              · 后端：FastAPI + Pydantic/SQLAlchemy + SQLite<br/>
-              · 校验：同一份 JSON Schema（前后端共用）<br/>
-              · 润色：提交后后台任务；未配置 LLM_API_KEY 时使用本地规则润色兜底
-            </div>
-          </div>
         </aside>
       </div>
 
