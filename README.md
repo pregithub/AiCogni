@@ -33,17 +33,31 @@ npm run dev
 ## Cloudflare 部署（生产）
 前端与 API 同源部署在一个 Worker 上，前端请求相对路径 `/api` 无需额外配置。
 
-线上地址：https://aicogni.patime.workers.dev
+线上地址（推荐，国内可访问）：https://aicg.pages.dev
+Worker 直连地址（部分网络会被拦截）：https://aicogni.patime.workers.dev
+
+架构：`pages/functions/api/[[path]].js` 反向代理 `/api/*` 到 Worker，静态资源由 Cloudflare Pages 托管，
+因此前端仍是同源请求。
 
 首次部署：
 ```bash
 cd frontend && npm run build && cd ..
 cd worker && npm install
 npx wrangler d1 execute aicogni-db --remote --file=migrations/0001_init.sql
-npx wrangler deploy
+npx wrangler deploy           # 部署 API Worker
+cd ../pages
+npx wrangler pages project create aicg --production-branch main   # 仅首次
+npx wrangler pages deploy ../frontend/dist --project-name aicg --branch main
 ```
 
-后续更新：重新构建前端后 `cd worker && npx wrangler deploy` 即可。
+后续更新：
+```bash
+cd frontend && npm run build && cd ../pages
+npx wrangler pages deploy ../frontend/dist --project-name aicg --branch main
+```
+若只改后端，`cd worker && npx wrangler deploy`。
+
+`proxy/` 为可选的自定义域名反代 Worker（如 `a.okbots.cn`），需在持有 okbots.cn 的 Cloudflare 账号下部署。
 
 配置项：`worker/wrangler.toml` 中的 `DB`（D1）与 `ASSETS`（前端静态资源）绑定。如需真实 LLM 润色：
 ```bash

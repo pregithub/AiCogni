@@ -3,7 +3,7 @@ main = "index.js"
 compatibility_date = "2026-01-01"
 
 # 该 Worker 需部署在拥有 okbots.cn zone 的 Cloudflare 账号下。
-# 部署前把下面的自定义域名改成你想要的地址（推荐 aicogni.okbots.cn）。
+# 部署前把下面的自定义域名改成你想要的地址（推荐 a.okbots.cn）。
 routes = [
-  { pattern = "aicogni.okbots.cn", custom_domain = true }
+  { pattern = "a.okbots.cn", custom_domain = true }
 ]
